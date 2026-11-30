@@ -10,7 +10,7 @@ define table ztb_d_thung {
   key uuidfile          : sysuuid_x16 not null;
   type                  : abap.char(1);
   so_khsx               : abap.char(17);
-  so_thung              : abap.char(8);
+  so_thung              : abap.char(9);
   material              : matnr;
   batch                 : charg_d;
   quantity              : abap.dec(13,3);

@@ -43,7 +43,7 @@ annotate entity zc_thung_mau with
 
   @UI.selectionField : [{ position: 30 }]
   @UI.lineItem       : [{ position: 30 }]
-  @EndUserText.label: 'Số KHSX'
+  @EndUserText.label: 'Số SO/SO item'
   SoKhsx;
 
   @UI.selectionField : [{ position: 40 }]
@@ -51,9 +51,8 @@ annotate entity zc_thung_mau with
   @EndUserText.label: 'Số thùng/Pallet'
   SoThung;
 
-  @UI.selectionField : [{ position: 50 }]
-  @UI.lineItem       : [{ position: 50 }]
-  @EndUserText.label: 'Batch'
+  // Batch: bỏ khỏi màn hình từ FS v0.02 (vẫn là key kỹ thuật của bảng, dòng mới để trống)
+  @UI.hidden: true
   Batch;
 
   // Cột số gốc ẩn hoàn toàn (không làm cột, không làm filter); hiển thị bằng QuantityText (không có số 0 thừa)
@@ -67,7 +66,7 @@ annotate entity zc_thung_mau with
 
   @UI.selectionField : [{ position: 70 }]
   @UI.lineItem       : [{ position: 70 }]
-  @EndUserText.label: 'Vị trí (Storage Location)'
+  @EndUserText.label: 'Kho (Storage Location)'
   StorageLocation;
 
   @UI.selectionField : [{ position: 80 }]

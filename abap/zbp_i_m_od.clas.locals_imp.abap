@@ -237,6 +237,8 @@ CLASS lhc_ManageFileOD IMPLEMENTATION.
     " ── 3. Chuẩn hóa dữ liệu & build DataFile ─────────────────────
     DATA: lv_index    TYPE i,
           lv_delivery TYPE ztb_d_od-delivery,
+          lv_so_thung TYPE string,
+          lt_long     TYPE STANDARD TABLE OF string WITH EMPTY KEY, "Số thùng quá 9 ký tự theo thứ tự dòng
           lt_check    TYPE zcl_thung_implement=>tt_data_od.
 
     LOOP AT lt_file INTO DATA(ls_file).
@@ -247,6 +249,16 @@ CLASS lhc_ManageFileOD IMPLEMENTATION.
 
       lv_index = lv_index + 1.
 
+      " Số thùng tối đa 9 ký tự: dài hơn thì để trống để không ghi số bị cắt, báo lỗi bên dưới
+      lv_so_thung = to_upper( condense( ls_file-SoThung ) ).
+      IF strlen( lv_so_thung ) > 9.
+        APPEND lv_so_thung TO lt_long.
+        CLEAR lv_so_thung.
+      ELSE.
+        APPEND `` TO lt_long.
+      ENDIF.
+
+      " Delivery trống = xóa lệnh xuất hàng của thùng (FS v0.02)
       lv_delivery = condense( ls_file-Delivery ).
       lv_delivery = |{ lv_delivery ALPHA = IN }|.
 
@@ -254,7 +266,7 @@ CLASS lhc_ManageFileOD IMPLEMENTATION.
           %tky    = <f_file>-%tky
           %target = VALUE #( (
           %cid     = |CID_OD_{ lv_index }|
-          SoThung  = to_upper( condense( ls_file-SoThung ) )
+          SoThung  = lv_so_thung
           Delivery = lv_delivery
         ) )
       ).
@@ -283,6 +295,12 @@ CLASS lhc_ManageFileOD IMPLEMENTATION.
       IF sy-subrc = 0.
         <lfs_file_c>-%target[ 1 ]-Messagetype = ls_check-messagetype.
         <lfs_file_c>-%target[ 1 ]-Message     = ls_check-message.
+      ENDIF.
+
+      READ TABLE lt_long INTO DATA(lv_long) INDEX lv_tabix.
+      IF sy-subrc = 0 AND lv_long IS NOT INITIAL.
+        <lfs_file_c>-%target[ 1 ]-Messagetype = 'E'.
+        <lfs_file_c>-%target[ 1 ]-Message     = |Số thùng/Pallet { lv_long } dài hơn 9 ký tự|.
       ENDIF.
     ENDLOOP.
 

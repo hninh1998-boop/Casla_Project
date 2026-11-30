@@ -6,10 +6,10 @@
 define table ztb_custom_hu {
 
   key client            : abap.clnt not null;
-  key so_thung          : abap.char(8) not null;
+  key so_thung          : abap.char(9) not null;
   key material          : matnr not null;
   key batch             : charg_d not null;
-  so_khsx               : abap.char(17);
+  key so_khsx           : abap.char(17) not null;
   quantity              : abap.dec(13,3);
   storage_location      : lgort_d;
   customer              : abap.char(2);

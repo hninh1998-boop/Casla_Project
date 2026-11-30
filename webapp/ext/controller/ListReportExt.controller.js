@@ -128,15 +128,15 @@ sap.ui.define([
 
 		// ===== Template upload thùng mẫu ==========================================
 		// Thứ tự cột phải khớp ty_file_upload ở backend (dòng 1 header, dòng 2 hướng dẫn, dữ liệu từ dòng 3)
+		// FS v0.02: bỏ cột Batch, thêm Type D, Số KHSX -> Số SO/SO item, Vị trí -> Kho
 		downloadTemplate: function () {
 			const columns = [
 				{ header: "Type", key: "Type", width: 16 },
-				{ header: "Số KHSX", key: "SoKhsx", width: 20 },
+				{ header: "Số SO/SO item", key: "SoKhsx", width: 20 },
 				{ header: "Số thùng/Pallet", key: "SoThung", width: 24 },
 				{ header: "Material (Mã hàng)", key: "Material", width: 22 },
-				{ header: "Batch", key: "Batch", width: 16 },
 				{ header: "Số lượng (Viên)", key: "Quantity", width: 18 },
-				{ header: "Vị trí (Storage Location)", key: "StorageLocation", width: 24 },
+				{ header: "Kho (Storage Location)", key: "StorageLocation", width: 24 },
 				{ header: "Khách hàng", key: "Customer", width: 14 },
 				{ header: "Ngày nhập kho", key: "NgayNhapKho", width: 18 },
 				{ header: "Tem", key: "Tem", width: 18 },
@@ -145,13 +145,12 @@ sap.ui.define([
 			];
 
 			const hintRow = {
-				Type: "I = Thêm mới\nM = Chỉnh sửa",
-				SoKhsx: "SO/SO Item\nVD: 10001234/10",
-				SoThung: "PAYYXXXX\n2 ký tự đầu: loại thùng\nYY: năm đóng thùng\nXXXX: số thứ tự\nVD: PA260001",
+				Type: "I = Thêm mới\nM = Chỉnh sửa (thay cả thùng)\nD = Xóa dòng",
+				SoKhsx: "Số SO/SO item\nVD: 10001234/10\nĐể trống: hệ thống cảnh báo\nMã hàng phải khớp SO item",
+				SoThung: "PALYYXXXX (tối đa 9 ký tự)\n3 ký tự đầu: loại thùng\nYY: năm đóng thùng\nXXXX: số thứ tự\nVD: PAL260001",
 				Material: "Mã hàng",
-				Batch: "Batch\nTối đa 10 ký tự",
 				Quantity: "Số lượng (viên)\nVD: 100",
-				StorageLocation: "Storage Location\nVD: 3002",
+				StorageLocation: "Kho (Storage Location)\nVD: 3002",
 				Customer: "Khách hàng\n2 ký tự, VD: CA",
 				NgayNhapKho: "DD/MM/YYYY\nVD: 08/10/2026",
 				Tem: "CÓ TEM / KHÔNG TEM",
@@ -172,8 +171,8 @@ sap.ui.define([
 			];
 
 			const hintRow = {
-				SoThung: "PAYYXXXX\n2 ký tự đầu: loại thùng\nYY: năm đóng thùng\nXXXX: số thứ tự\nVD: PA260001",
-				Delivery: "Điền số lệnh xuất hàng\n1 thùng 1 lệnh xuất hàng"
+				SoThung: "PALYYXXXX (tối đa 9 ký tự)\n3 ký tự đầu: loại thùng\nYY: năm đóng thùng\nXXXX: số thứ tự\nVD: PAL260001",
+				Delivery: "Điền số lệnh xuất hàng\n1 thùng 1 lệnh xuất hàng\nĐể trống: xóa lệnh xuất hàng của thùng"
 			};
 
 			return this._downloadExcel(columns, hintRow, "Template_Upload delivery.xlsx");

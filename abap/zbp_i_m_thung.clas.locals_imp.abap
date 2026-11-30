@@ -8,12 +8,12 @@ CLASS lhc_ManageFile DEFINITION INHERITING FROM cl_abap_behavior_handler.
       END OF file_status.
 
     " Thứ tự cột của template upload (dòng 1 = header, dòng 2 = hướng dẫn, dữ liệu từ dòng 3)
+    " FS v0.02: bỏ cột Batch; Type I / M / D; Số SO/SO item; Số thùng tối đa 9 ký tự
     TYPES: BEGIN OF ty_file_upload,
              Type            TYPE string,
-             SoKhsx          TYPE string,
+             SoKhsx          TYPE string, "Số SO/SO item
              SoThung         TYPE string,
              Material        TYPE string,
-             Batch           TYPE string,
              Quantity        TYPE string,
              StorageLocation TYPE string,
              Customer        TYPE string,
@@ -260,6 +260,8 @@ CLASS lhc_ManageFile IMPLEMENTATION.
     DATA: lv_index    TYPE i,
           lv_material TYPE string,
           lv_quantity TYPE ztb_d_thung-quantity,
+          lv_so_thung TYPE string,
+          lt_long     TYPE STANDARD TABLE OF string WITH EMPTY KEY, "Số thùng quá 9 ký tự theo thứ tự dòng
           lt_check    TYPE zcl_thung_implement=>tt_data.
 
     LOOP AT lt_file INTO DATA(ls_file).
@@ -269,6 +271,15 @@ CLASS lhc_ManageFile IMPLEMENTATION.
       ENDIF.
 
       lv_index = lv_index + 1.
+
+      " Số thùng tối đa 9 ký tự (FS v0.02, dạng PALYYXXXX): dài hơn thì để trống để không ghi số bị cắt, báo lỗi bên dưới
+      lv_so_thung = to_upper( condense( ls_file-SoThung ) ).
+      IF strlen( lv_so_thung ) > 9.
+        APPEND lv_so_thung TO lt_long.
+        CLEAR lv_so_thung.
+      ELSE.
+        APPEND `` TO lt_long.
+      ENDIF.
 
       lv_material = to_upper( condense( ls_file-Material ) ).
       IF lv_material IS NOT INITIAL AND lv_material CO '0123456789'.
@@ -293,9 +304,8 @@ CLASS lhc_ManageFile IMPLEMENTATION.
 
           Type            = to_upper( condense( ls_file-Type ) )
           SoKhsx          = parse_so_khsx( ls_file-SoKhsx )
-          SoThung         = to_upper( condense( ls_file-SoThung ) )
+          SoThung         = lv_so_thung
           Material        = lv_material
-          Batch           = condense( ls_file-Batch )
           Quantity        = lv_quantity
           StorageLocation = to_upper( condense( ls_file-StorageLocation ) )
           Customer        = to_upper( condense( ls_file-Customer ) )
@@ -316,7 +326,6 @@ CLASS lhc_ManageFile IMPLEMENTATION.
                       so_khsx          = ls_target-SoKhsx
                       so_thung         = ls_target-SoThung
                       material         = ls_target-Material
-                      batch            = ls_target-Batch
                       quantity         = ls_target-Quantity
                       storage_location = ls_target-StorageLocation
                       customer         = ls_target-Customer
@@ -344,6 +353,12 @@ CLASS lhc_ManageFile IMPLEMENTATION.
         <lfs_file_c>-%target[ 1 ]-Messagetype = ls_check-messagetype.
         <lfs_file_c>-%target[ 1 ]-Message     = ls_check-message.
       ENDIF.
+
+      READ TABLE lt_long INTO DATA(lv_long) INDEX lv_tabix.
+      IF sy-subrc = 0 AND lv_long IS NOT INITIAL.
+        <lfs_file_c>-%target[ 1 ]-Messagetype = 'E'.
+        <lfs_file_c>-%target[ 1 ]-Message     = |Số thùng/Pallet { lv_long } dài hơn 9 ký tự|.
+      ENDIF.
     ENDLOOP.
 
     " ── 4. Create DataFile records ────────────────────────────────
@@ -355,7 +370,6 @@ CLASS lhc_ManageFile IMPLEMENTATION.
         SoKhsx
         SoThung
         Material
-        Batch
         Quantity
         StorageLocation
         Customer

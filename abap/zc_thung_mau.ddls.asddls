@@ -12,7 +12,7 @@ define root view entity zc_thung_mau
   key Material,
   key Batch,
       @Consumption.valueHelpDefinition: [{ entity: { name: 'zvh_thung_sokhsx', element: 'SoKhsx' } }]
-      SoKhsx,
+  key SoKhsx,
 
       @EndUserText.label: 'Tên hàng'
       @Semantics.text: true

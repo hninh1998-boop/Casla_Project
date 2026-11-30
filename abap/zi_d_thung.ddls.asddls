@@ -11,9 +11,11 @@ define view entity zi_d_thung
   key uuidfile              as Uuidfile,
       messagetype           as Messagetype,
 
+      // W = cảnh báo (vẫn ghi dữ liệu) - FS v0.02
       case messagetype
       when '' then 0
       when 'E' then 1
+      when 'W' then 2
       when 'S' then 3
       else 0
       end                   as Criticality,
@@ -24,6 +26,7 @@ define view entity zi_d_thung
       so_khsx               as SoKhsx,
       so_thung              as SoThung,
       material              as Material,
+      // Batch: bỏ khỏi template từ FS v0.02, giữ cột để không đổi cấu trúc bảng đã transport
       batch                 as Batch,
       quantity              as Quantity,
 

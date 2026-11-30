@@ -11,7 +11,7 @@ authorization master ( global )
   create ( authorization : global );
   update;
 
-  field ( readonly : update ) SoThung, Material, Batch;
+  field ( readonly : update ) SoThung, Material, Batch, SoKhsx;
   field ( readonly ) QuantityText, CreatedBy, CreatedAt, LastChangedBy, LocalLastChangedAt, LastChangedAt;
 
   action ( features : instance ) deleteThung result [1] $self;

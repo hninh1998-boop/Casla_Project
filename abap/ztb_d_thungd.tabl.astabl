@@ -13,7 +13,7 @@ define table ztb_d_thungd {
   message            : abap.char(255);
   type               : abap.char(1);
   sokhsx             : abap.char(17);
-  sothung            : abap.char(8);
+  sothung            : abap.char(9);
   material           : matnr;
   batch              : charg_d;
   quantity           : abap.dec(13,3);

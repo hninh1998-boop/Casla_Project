@@ -66,15 +66,18 @@ CLASS lhc_ThungMau IMPLEMENTATION.
     SELECT FROM ztb_custom_hu
       FIELDS so_thung,
              material,
-             batch
+             batch,
+             so_khsx
       WHERE so_thung IN @ir_thung
         AND status   =  @zcl_thung_implement=>hu_status-in_stock
         AND del_flag =  @zcl_thung_implement=>del_flag-none
       INTO TABLE @DATA(lt_line).
 
+    " Key từ FS v0.02 có thêm Số SO/SO item
     rt_update = VALUE #( FOR ls_line IN lt_line ( SoThung  = ls_line-so_thung
                                                   Material = ls_line-material
-                                                  Batch    = ls_line-batch ) ).
+                                                  Batch    = ls_line-batch
+                                                  SoKhsx   = ls_line-so_khsx ) ).
   ENDMETHOD.
 
 

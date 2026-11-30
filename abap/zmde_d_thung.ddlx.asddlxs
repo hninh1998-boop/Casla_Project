@@ -51,7 +51,7 @@ annotate entity zc_d_thung with
   Type;
   @UI.lineItem: [{ position: 50 }]
   @UI.identification: [{ position: 50 }]
-  @EndUserText.label: 'Số KHSX'
+  @EndUserText.label: 'Số SO/SO item'
   SoKhsx;
   @UI.lineItem: [{ position: 70 }]
   @UI.identification: [{ position: 70 }]
@@ -61,9 +61,8 @@ annotate entity zc_d_thung with
   @UI.identification: [{ position: 80 }]
   @EndUserText.label: 'Mã hàng'
   Material;
-  @UI.lineItem: [{ position: 90 }]
-  @UI.identification: [{ position: 90 }]
-  @EndUserText.label: 'Batch'
+  // Batch: bỏ khỏi template từ FS v0.02
+  @UI.hidden: true
   Batch;
   @UI.hidden: true
   Quantity;
@@ -74,7 +73,7 @@ annotate entity zc_d_thung with
   QuantityText;
   @UI.lineItem: [{ position: 120 }]
   @UI.identification: [{ position: 120 }]
-  @EndUserText.label: 'Vị trí (Storage Location)'
+  @EndUserText.label: 'Kho (Storage Location)'
   StorageLocation;
   @UI.lineItem: [{ position: 130 }]
   @UI.identification: [{ position: 130 }]

@@ -10,10 +10,13 @@ define root view entity zi_thung_mau
   association [0..1] to zi_thung_del_vh as _DelFlag     on  $projection.DelFlag = _DelFlag.DelFlag
   association [0..1] to zi_thung_tem_vh as _Tem         on  $projection.Tem = _Tem.Tem
 {
+  // Key nghiệp vụ từ FS v0.02: Số thùng + Số SO/SO item + Mã hàng.
+  // Batch vẫn là key của bảng (bảng đã transport, không xóa được key; view ECUS ZI_EcusThungMauLine cũng dùng),
+  // dòng mới để Batch trống
   key so_thung              as SoThung,
   key material              as Material,
   key batch                 as Batch,
-      so_khsx               as SoKhsx,
+  key so_khsx               as SoKhsx,
       quantity              as Quantity,
 
       // Số lượng để hiển thị: bỏ số 0 thừa sau dấu thập phân (20.000 → 20, 20.100 → 20.1, 20.123 giữ nguyên)

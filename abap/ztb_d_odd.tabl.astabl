@@ -11,7 +11,7 @@ define table ztb_d_odd {
   messagetype        : abap.char(1);
   criticality        : abap.int1;
   message            : abap.char(255);
-  sothung            : abap.char(8);
+  sothung            : abap.char(9);
   delivery           : vbeln_vl;
   createdby          : abp_creation_user;
   createdat          : abp_creation_tstmpl;

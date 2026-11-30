@@ -8,7 +8,7 @@ define table ztb_d_od {
   key client            : abap.clnt not null;
   key uuid              : sysuuid_x16 not null;
   key uuidfile          : sysuuid_x16 not null;
-  so_thung              : abap.char(8);
+  so_thung              : abap.char(9);
   delivery              : vbeln_vl;
   messagetype           : abap.char(1);
   message               : abap.char(255);
