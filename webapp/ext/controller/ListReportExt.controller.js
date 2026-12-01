@@ -5,7 +5,10 @@ sap.ui.define([
 	"sap/ui/core/Messaging",
 	"sap/ui/core/message/Message",
 	"sap/ui/core/message/MessageType",
-	"sap/ui/core/Fragment"
+	"sap/ui/core/Fragment",
+	"sap/ui/model/Sorter",
+	"sap/ui/model/Filter",
+	"sap/ui/model/FilterOperator"
 ], function (
 	ControllerExtension,
 	MessageToast,
@@ -13,7 +16,10 @@ sap.ui.define([
 	Messaging,
 	Message,
 	MessageType,
-	Fragment
+	Fragment,
+	Sorter,
+	Filter,
+	FilterOperator
 ) {
 	"use strict";
 
@@ -228,75 +234,74 @@ sap.ui.define([
 				return;
 			}
 
-			await this._secured(async () => {
-				// Xóa thông báo cũ để chỉ hiện kết quả kiểm tra của file vừa upload
-				this._removeUploadMessages();
+			const sEntitySet = this._sActiveEntitySet;
+			const sFileName = this._file.name;
 
-				await this._invokeCollectionAction(this._sActiveEntitySet, this._sActiveAction, {
-					mimeType: this._file.type,
-					fileName: this._file.name,
-					fileContent: this._file.content,
-					fileExtension: this._file.ext
+			try {
+				await this._secured(async () => {
+					await this._invokeCollectionAction(sEntitySet, this._sActiveAction, {
+						mimeType: this._file.type,
+						fileName: sFileName,
+						fileContent: this._file.content,
+						fileExtension: this._file.ext
+					});
+
+					await this._refreshListReport();
+					this._resetDialog();
 				});
+			} catch (e) {
+				return; // lỗi đã hiện qua message của FE
+			}
 
-				await this._refreshListReport();
-				this._resetDialog();
+			// Backend kiểm tra file ngay lúc upload, kết quả nằm ở Message Type / Message Text từng dòng.
+			// Có dòng lỗi / cảnh báo → mở trang chi tiết file để user xem, xuất Excel, sửa rồi upload lại.
+			await this._openUploadResult(sEntitySet, sFileName);
+		},
 
-				// Backend kiểm tra file ngay lúc upload và trả về cảnh báo / lỗi từng dòng
-				const aMsg = this._getUploadMessages();
-				if (aMsg.length) {
-					this._showUploadMessages(aMsg);
-				} else {
-					MessageToast.show("Tải lên thành công.");
+		// ===== Kết quả kiểm tra file lúc upload ================================
+		// Lấy file vừa upload (mới nhất theo tên file), đếm dòng lỗi / cảnh báo.
+		// Có lỗi / cảnh báo → mở trang chi tiết file (bảng Data File có cột Message Type / Message Text).
+		async _openUploadResult(sEntitySet, sFileName) {
+			let oFile;
+			try {
+				const oList = this._model().bindList(`/${sEntitySet}`, undefined,
+					[new Sorter("Createddate", true)],
+					[new Filter("Filename", FilterOperator.EQ, sFileName),
+						new Filter("IsActiveEntity", FilterOperator.EQ, true)],
+					{ $select: "Uuid,Filename", $expand: "_DataFile($select=Uuid,Messagetype)" });
+				const aCtx = await oList.requestContexts(0, 1);
+				oFile = aCtx[0]?.getObject();
+			} catch (e) {
+				oFile = null;
+			}
+
+			if (!oFile) {
+				MessageToast.show("Tải lên thành công.");
+				return;
+			}
+
+			const aRows = oFile._DataFile || [];
+			const iErr = aRows.filter((r) => r.Messagetype === "E").length;
+			const iWarn = aRows.filter((r) => r.Messagetype === "W").length;
+
+			if (!iErr && !iWarn) {
+				MessageToast.show("Tải lên thành công.");
+				return;
+			}
+
+			const sMsg = `File ${sFileName}: ${iErr} dòng lỗi, ${iWarn} dòng cảnh báo.\n`
+				+ "Xem cột Message Text trong bảng Data File (có thể xuất Excel để sửa rồi upload lại).\n"
+				+ "Dòng cảnh báo vẫn được ghi khi bấm Ghi dữ liệu, thùng có dòng lỗi sẽ không được ghi.";
+			const sPath = `/${sEntitySet}(Uuid=${oFile.Uuid},IsActiveEntity=true)`;
+			const oCtx = this._model().bindContext(sPath).getBoundContext();
+
+			const fnShow = iErr ? MessageBox.error : MessageBox.warning;
+			fnShow(sMsg, {
+				title: "Kết quả kiểm tra file upload",
+				onClose: () => {
+					this._api().routing.navigate(oCtx);
 				}
 			});
-		},
-
-		// ===== Thông báo kiểm tra file lúc upload ===============================
-		_messageModelData: function () {
-			const oModel = Messaging?.getMessageModel ? Messaging.getMessageModel()
-				: sap.ui.getCore().getMessageManager?.()?.getMessageModel?.();
-			return oModel?.getData?.() || [];
-		},
-
-		// Thông báo không gắn với field nào (unbound) và không phải lỗi kỹ thuật
-		_getUploadMessages: function () {
-			return this._messageModelData().filter((m) => {
-				const sType = m.getType?.();
-				return !m.getTechnical?.()
-					&& !(m.getTargets?.() || []).some((t) => t)
-					&& (sType === MessageType.Warning || sType === MessageType.Error);
-			});
-		},
-
-		_removeUploadMessages: function () {
-			const aOld = this._getUploadMessages();
-			if (aOld.length && Messaging?.removeMessages) {
-				Messaging.removeMessages(aOld);
-			}
-		},
-
-		_showUploadMessages: function (aMsg) {
-			// Dòng tổng hợp ("File ...: x dòng lỗi, y dòng cảnh báo") lên đầu
-			const aText = aMsg.map((m) => m.getMessage())
-				.sort((a, b) => (b.startsWith("File ") ? 1 : 0) - (a.startsWith("File ") ? 1 : 0));
-			const bError = aMsg.some((m) => m.getType() === MessageType.Error);
-			const fnShow = bError ? MessageBox.error : MessageBox.warning;
-
-			// Hiện thẳng tối đa 10 dòng chi tiết, phần còn lại nằm trong "View Details"
-			const aRows = aText.slice(1).map((s) => "• " + s);
-			const mOptions = {
-				title: "Kết quả kiểm tra file upload",
-				contentWidth: "40rem"
-			};
-			if (aRows.length > 10) {
-				mOptions.details = aRows.slice(10).join("\n");
-			}
-			fnShow([aText[0], ""].concat(aRows.slice(0, 10)).join("\n"), mOptions);
-
-			if (Messaging?.removeMessages) {
-				Messaging.removeMessages(aMsg);
-			}
 		},
 
 		onCancelUpload: function () {
