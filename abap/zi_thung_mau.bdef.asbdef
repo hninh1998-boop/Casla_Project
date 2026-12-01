@@ -18,6 +18,7 @@ authorization master ( global )
   action ( features : instance ) doThung result [1] $self;
   action ( features : instance ) chuyenViTri parameter zabs_thung_chuyen_vt result [1] $self;
   action ( features : instance ) daXuat result [1] $self;
+  action ( features : instance ) updateDelivery parameter zabs_thung_delivery result [1] $self;
 
   mapping for ztb_custom_hu
     {

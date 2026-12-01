@@ -371,9 +371,10 @@ CLASS zcl_thung_implement IMPLEMENTATION.
                          CHANGING  cs_data    = <lfs_data> ).
 
             ELSEIF ls_soitem-Product <> <lfs_data>-material.
-              set_error( EXPORTING iv_message = |Số SO/SO item { <lfs_data>-so_khsx } không khớp mã hàng { lv_material } | &&
-                                                |(mã hàng trên SO: { condense( |{ ls_soitem-Product ALPHA = OUT }| ) }), kiểm tra lại dữ liệu|
-                         CHANGING  cs_data    = <lfs_data> ).
+              " 01/12/2026 (người dùng): khác mã hàng chỉ cảnh báo, vẫn cho ghi dữ liệu (FS v0.02 ghi là chặn)
+              set_warning( EXPORTING iv_message = |Số SO/SO item { <lfs_data>-so_khsx } không khớp mã hàng { lv_material } | &&
+                                                  |(mã hàng trên SO: { condense( |{ ls_soitem-Product ALPHA = OUT }| ) }), kiểm tra lại dữ liệu|
+                           CHANGING  cs_data    = <lfs_data> ).
 
             ELSE.
               " TẠM TẮT 30/11/2026 (chờ BA): cảnh báo khách hàng khác SearchTerm1 của Sold-to.

@@ -33,7 +33,8 @@ annotate entity zc_thung_mau with
                         { type: #FOR_ACTION, dataAction: 'deleteThung', label: 'Xóa dữ liệu' },
                         { type: #FOR_ACTION, dataAction: 'chuyenViTri', label: 'Chuyển vị trí', invocationGrouping: #CHANGE_SET },
                         { type: #FOR_ACTION, dataAction: 'doThung',     label: 'Dỡ thùng',      invocationGrouping: #CHANGE_SET },
-                        { type: #FOR_ACTION, dataAction: 'daXuat',      label: 'Đã xuất',       invocationGrouping: #CHANGE_SET }]
+                        { type: #FOR_ACTION, dataAction: 'daXuat',      label: 'Đã xuất',       invocationGrouping: #CHANGE_SET },
+                        { type: #FOR_ACTION, dataAction: 'updateDelivery', label: 'Update Delivery', invocationGrouping: #CHANGE_SET }]
   @EndUserText.label: 'Mã hàng'
   Material;
 

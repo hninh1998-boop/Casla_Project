@@ -32,7 +32,7 @@ sap.ui.define([
 						this.downloadTemplateOD();
 					} else if (oEvent.indexOf("downloadTemplate") !== -1) {
 						this.downloadTemplate();
-					} else if (["chuyenViTri", "doThung", "daXuat"].some((sAction) => oEvent.indexOf(sAction) !== -1)) {
+					} else if (["chuyenViTri", "doThung", "daXuat", "updateDelivery"].some((sAction) => oEvent.indexOf(sAction) !== -1)) {
 						// Các action này chạy theo cả số thùng/pallet nên phải load lại list để thấy các dòng khác cùng thùng
 						this._refreshListReport();
 					}

@@ -8,4 +8,5 @@ use etag
   use action doThung;
   use action chuyenViTri;
   use action daXuat;
+  use action updateDelivery;
 }
