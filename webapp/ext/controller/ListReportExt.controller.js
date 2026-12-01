@@ -1,6 +1,7 @@
 sap.ui.define([
 	"sap/ui/core/mvc/ControllerExtension",
 	"sap/m/MessageToast",
+	"sap/m/MessageBox",
 	"sap/ui/core/Messaging",
 	"sap/ui/core/message/Message",
 	"sap/ui/core/message/MessageType",
@@ -8,6 +9,7 @@ sap.ui.define([
 ], function (
 	ControllerExtension,
 	MessageToast,
+	MessageBox,
 	Messaging,
 	Message,
 	MessageType,
@@ -227,6 +229,9 @@ sap.ui.define([
 			}
 
 			await this._secured(async () => {
+				// Xóa thông báo cũ để chỉ hiện kết quả kiểm tra của file vừa upload
+				this._removeUploadMessages();
+
 				await this._invokeCollectionAction(this._sActiveEntitySet, this._sActiveAction, {
 					mimeType: this._file.type,
 					fileName: this._file.name,
@@ -235,9 +240,63 @@ sap.ui.define([
 				});
 
 				await this._refreshListReport();
-				MessageToast.show("Tải lên thành công.");
 				this._resetDialog();
+
+				// Backend kiểm tra file ngay lúc upload và trả về cảnh báo / lỗi từng dòng
+				const aMsg = this._getUploadMessages();
+				if (aMsg.length) {
+					this._showUploadMessages(aMsg);
+				} else {
+					MessageToast.show("Tải lên thành công.");
+				}
 			});
+		},
+
+		// ===== Thông báo kiểm tra file lúc upload ===============================
+		_messageModelData: function () {
+			const oModel = Messaging?.getMessageModel ? Messaging.getMessageModel()
+				: sap.ui.getCore().getMessageManager?.()?.getMessageModel?.();
+			return oModel?.getData?.() || [];
+		},
+
+		// Thông báo không gắn với field nào (unbound) và không phải lỗi kỹ thuật
+		_getUploadMessages: function () {
+			return this._messageModelData().filter((m) => {
+				const sType = m.getType?.();
+				return !m.getTechnical?.()
+					&& !(m.getTargets?.() || []).some((t) => t)
+					&& (sType === MessageType.Warning || sType === MessageType.Error);
+			});
+		},
+
+		_removeUploadMessages: function () {
+			const aOld = this._getUploadMessages();
+			if (aOld.length && Messaging?.removeMessages) {
+				Messaging.removeMessages(aOld);
+			}
+		},
+
+		_showUploadMessages: function (aMsg) {
+			// Dòng tổng hợp ("File ...: x dòng lỗi, y dòng cảnh báo") lên đầu
+			const aText = aMsg.map((m) => m.getMessage())
+				.sort((a, b) => (b.startsWith("File ") ? 1 : 0) - (a.startsWith("File ") ? 1 : 0));
+			const bError = aMsg.some((m) => m.getType() === MessageType.Error);
+			const fnShow = bError ? MessageBox.error : MessageBox.warning;
+
+			// Hiện thẳng tối đa 10 dòng chi tiết, phần còn lại nằm trong "View Details"
+			const aRows = aText.slice(1).map((s) => "• " + s);
+			const mOptions = {
+				title: "Kết quả kiểm tra file upload",
+				contentWidth: "40rem"
+			};
+			if (aRows.length > 10) {
+				mOptions.details = aRows.slice(10).join("\n");
+			}
+			fnShow([aText[0], ""].concat(aRows.slice(0, 10)).join("\n"), mOptions);
+
+			if (Messaging?.removeMessages) {
+				Messaging.removeMessages(aMsg);
+			}
 		},
 
 		onCancelUpload: function () {

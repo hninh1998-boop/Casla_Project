@@ -361,6 +361,64 @@ CLASS lhc_ManageFile IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
 
+    " ── 3c. Báo cảnh báo / lỗi về màn hình ngay lúc upload (FE mở hộp thoại thông báo) ──
+    " new_message_with_text chỉ giữ 50 ký tự → dùng ZTHUNG_MSG/001 (&1&2&3&4), chia text thành 4 đoạn ≤ 50 ký tự
+    TYPES: BEGIN OF ty_msg,
+             severity TYPE if_abap_behv_message=>t_severity,
+             text     TYPE string,
+           END OF ty_msg.
+    DATA: lt_msg   TYPE STANDARD TABLE OF ty_msg WITH EMPTY KEY,
+          lt_part  TYPE STANDARD TABLE OF symsgv WITH EMPTY KEY,
+          lv_cnt_w TYPE i,
+          lv_cnt_e TYPE i.
+
+    LOOP AT lt_file_c INTO DATA(ls_file_msg).
+      DATA(ls_row) = ls_file_msg-%target[ 1 ].
+      CASE ls_row-Messagetype.
+        WHEN 'W'.
+          lv_cnt_w = lv_cnt_w + 1.
+          APPEND VALUE #( severity = if_abap_behv_message=>severity-warning
+                          text     = |Thùng { ls_row-SoThung }: { ls_row-Message }| ) TO lt_msg.
+        WHEN 'E'.
+          lv_cnt_e = lv_cnt_e + 1.
+          APPEND VALUE #( severity = if_abap_behv_message=>severity-error
+                          text     = |Thùng { ls_row-SoThung }: { ls_row-Message }| ) TO lt_msg.
+      ENDCASE.
+    ENDLOOP.
+
+    IF lt_msg IS NOT INITIAL.
+      INSERT VALUE #( severity = COND #( WHEN lv_cnt_e > 0 THEN if_abap_behv_message=>severity-error
+                                         ELSE if_abap_behv_message=>severity-warning )
+                      text     = |File { <f_file>-Filename }: { lv_cnt_e } dòng lỗi, { lv_cnt_w } dòng cảnh báo. | &&
+                                 |Dòng cảnh báo vẫn được ghi khi bấm Ghi dữ liệu, thùng có dòng lỗi sẽ không được ghi.| )
+        INTO lt_msg INDEX 1.
+
+      LOOP AT lt_msg INTO DATA(ls_msg).
+        DATA(lv_text) = ls_msg-text.
+        CLEAR lt_part.
+        WHILE lv_text IS NOT INITIAL AND lines( lt_part ) < 4.
+          DATA(lv_len) = nmin( val1 = 50 val2 = strlen( lv_text ) ).
+          " Không cắt ngay sau dấu cách vì biến message bỏ khoảng trắng cuối
+          WHILE lv_len > 1 AND lv_len < strlen( lv_text ) AND substring( val = lv_text off = lv_len - 1 len = 1 ) = ` `.
+            lv_len = lv_len - 1.
+          ENDWHILE.
+          APPEND CONV symsgv( substring( val = lv_text len = lv_len ) ) TO lt_part.
+          lv_text = substring( val = lv_text off = lv_len ).
+        ENDWHILE.
+        DO 4 - lines( lt_part ) TIMES.
+          APPEND INITIAL LINE TO lt_part.
+        ENDDO.
+
+        APPEND new_message( id       = 'ZTHUNG_MSG'
+                            number   = '001'
+                            severity = ls_msg-severity
+                            v1       = lt_part[ 1 ]
+                            v2       = lt_part[ 2 ]
+                            v3       = lt_part[ 3 ]
+                            v4       = lt_part[ 4 ] ) TO reported-%other.
+      ENDLOOP.
+    ENDIF.
+
     " ── 4. Create DataFile records ────────────────────────────────
     MODIFY ENTITIES OF zi_m_thung IN LOCAL MODE
       ENTITY ManageFile
