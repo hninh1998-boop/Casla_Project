@@ -257,14 +257,14 @@ CLASS zcl_thung_implement IMPLEMENTATION.
           AND SalesOrderItem = @lt_so-sales_order_item
         INTO TABLE @DATA(lt_soitem).
 
-      " TẠM TẮT 30/11/2026 (chờ BA): đọc SearchTerm1 của Sold-to cho cảnh báo khách hàng (xem bước 3)
-      "IF lt_soitem IS NOT INITIAL.
-      "  SELECT FROM I_BusinessPartner WITH PRIVILEGED ACCESS
-      "    FIELDS BusinessPartner, SearchTerm1
-      "    FOR ALL ENTRIES IN @lt_soitem
-      "    WHERE BusinessPartner = @lt_soitem-SoldToParty
-      "    INTO TABLE @DATA(lt_bp).
-      "ENDIF.
+      " SearchTerm1 của Sold-to cho cảnh báo khách hàng (bước 3)
+      IF lt_soitem IS NOT INITIAL.
+        SELECT FROM I_BusinessPartner WITH PRIVILEGED ACCESS
+          FIELDS BusinessPartner, SearchTerm1
+          FOR ALL ENTRIES IN @lt_soitem
+          WHERE BusinessPartner = @lt_soitem-SoldToParty
+          INTO TABLE @DATA(lt_bp).
+      ENDIF.
 
       " Z = số lượng trên bảng theo SO/SO item + Mã hàng ở trạng thái Tồn kho, Đã xuất (dòng đang sử dụng),
       " loại trừ thùng có Type M trong file (đã tính ở Y) và dòng đang bị xóa bằng Type D
@@ -386,10 +386,26 @@ CLASS zcl_thung_implement IMPLEMENTATION.
             READ TABLE lt_soitem INTO DATA(ls_soitem)
               WITH KEY SalesOrder     = ls_so-sales_order
                        SalesOrderItem = ls_so-sales_order_item.
-            IF sy-subrc <> 0.
+            DATA(lv_so_found) = xsdbool( sy-subrc = 0 ).
+
+            IF lv_so_found = abap_false.
+              CLEAR ls_soitem.
               set_error( EXPORTING iv_message = |Số SO/SO item { <lfs_data>-so_khsx } không tồn tại|
                          CHANGING  cs_data    = <lfs_data> ).
 
+            ELSE.
+              " Khách hàng (FS v0.02): cột Khách hàng phải = SearchTerm1 của Sold-to trên SO, khác thì cảnh báo (vẫn ghi)
+              READ TABLE lt_bp INTO DATA(ls_bp) WITH KEY BusinessPartner = ls_soitem-SoldToParty.
+              DATA(lv_term) = COND string( WHEN sy-subrc = 0 THEN to_upper( condense( ls_bp-SearchTerm1 ) ) ).
+              IF lv_term <> to_upper( condense( <lfs_data>-customer ) ).
+                set_warning( EXPORTING iv_message = |Khách hàng { <lfs_data>-customer } không khớp với SO/SO item { <lfs_data>-so_khsx } | &&
+                                                    |(khách hàng trên SO: { lv_term })|
+                             CHANGING  cs_data    = <lfs_data> ).
+              ENDIF.
+            ENDIF.
+
+            IF lv_so_found = abap_false.
+              " SO item không tồn tại: đã báo lỗi ở trên
             ELSEIF ls_soitem-Product <> <lfs_data>-material.
               " 01/12/2026 (người dùng): khác mã hàng chỉ cảnh báo, vẫn cho ghi dữ liệu (FS v0.02 ghi là chặn)
               set_warning( EXPORTING iv_message = |Số SO/SO item { <lfs_data>-so_khsx } không khớp mã hàng { lv_material } | &&
@@ -397,15 +413,6 @@ CLASS zcl_thung_implement IMPLEMENTATION.
                            CHANGING  cs_data    = <lfs_data> ).
 
             ELSE.
-              " TẠM TẮT 30/11/2026 (chờ BA): cảnh báo khách hàng khác SearchTerm1 của Sold-to.
-              " SearchTerm1 trên SO dạng 'QCA6', cột Khách hàng là mã 2 ký tự ('CA') → dòng nào cũng cảnh báo.
-              "READ TABLE lt_bp INTO DATA(ls_bp) WITH KEY BusinessPartner = ls_soitem-SoldToParty.
-              "DATA(lv_term) = COND string( WHEN sy-subrc = 0 THEN to_upper( condense( ls_bp-SearchTerm1 ) ) ).
-              "IF lv_term <> to_upper( condense( <lfs_data>-customer ) ).
-              "  set_warning( EXPORTING iv_message = |Khách hàng { <lfs_data>-customer } không khớp với SO/SO item (khách hàng trên SO: { lv_term })|
-              "               CHANGING  cs_data    = <lfs_data> ).
-              "ENDIF.
-
               READ TABLE lt_qty INTO DATA(ls_qty)
                 WITH TABLE KEY so_khsx = <lfs_data>-so_khsx material = <lfs_data>-material.
               IF sy-subrc = 0 AND ls_qty-file_qty + ls_qty-db_qty > ls_soitem-OrderQuantity.
