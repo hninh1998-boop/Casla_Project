@@ -1,7 +1,6 @@
 sap.ui.define([
 	"sap/ui/core/mvc/ControllerExtension",
 	"sap/m/MessageToast",
-	"sap/m/MessageBox",
 	"sap/ui/core/Messaging",
 	"sap/ui/core/message/Message",
 	"sap/ui/core/message/MessageType",
@@ -12,7 +11,6 @@ sap.ui.define([
 ], function (
 	ControllerExtension,
 	MessageToast,
-	MessageBox,
 	Messaging,
 	Message,
 	MessageType,
@@ -280,28 +278,18 @@ sap.ui.define([
 				return;
 			}
 
+			// Luôn mở trang chi tiết file vừa upload (có lỗi hay không), kèm thông báo ngắn
 			const aRows = oFile._DataFile || [];
 			const iErr = aRows.filter((r) => r.Messagetype === "E").length;
 			const iWarn = aRows.filter((r) => r.Messagetype === "W").length;
 
-			if (!iErr && !iWarn) {
-				MessageToast.show("Tải lên thành công.");
-				return;
-			}
-
-			const sMsg = `File ${sFileName}: ${iErr} dòng lỗi, ${iWarn} dòng cảnh báo.\n`
-				+ "Xem cột Message Text trong bảng Data File (có thể xuất Excel để sửa rồi upload lại).\n"
-				+ "Dòng cảnh báo vẫn được ghi khi bấm Ghi dữ liệu, thùng có dòng lỗi sẽ không được ghi.";
 			const sPath = `/${sEntitySet}(Uuid=${oFile.Uuid},IsActiveEntity=true)`;
 			const oCtx = this._model().bindContext(sPath).getBoundContext();
+			await this._api().routing.navigate(oCtx);
 
-			const fnShow = iErr ? MessageBox.error : MessageBox.warning;
-			fnShow(sMsg, {
-				title: "Kết quả kiểm tra file upload",
-				onClose: () => {
-					this._api().routing.navigate(oCtx);
-				}
-			});
+			MessageToast.show(iErr || iWarn
+				? `Tải lên xong: ${iErr} dòng lỗi, ${iWarn} dòng cảnh báo - xem cột Message Text`
+				: "Tải lên thành công.", { duration: 5000 });
 		},
 
 		onCancelUpload: function () {
