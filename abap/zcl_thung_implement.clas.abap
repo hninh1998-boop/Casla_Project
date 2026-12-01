@@ -80,9 +80,15 @@ CLASS zcl_thung_implement IMPLEMENTATION.
              gross_weight TYPE ztb_d_thung-gross_weight,
            END OF ty_thung_kl,
 
+           BEGIN OF ty_thung_date,
+             so_thung      TYPE ztb_d_thung-so_thung,
+             ngay_nhap_kho TYPE ztb_d_thung-ngay_nhap_kho,
+           END OF ty_thung_date,
+
            BEGIN OF ty_thung,
              so_thung   TYPE ztb_d_thung-so_thung,
              kl_count   TYPE i,            "Cặp Net / Gross weight khác nhau của thùng trong file
+             date_count TYPE i,            "Ngày nhập kho khác nhau của thùng trong file
              exist      TYPE abap_boolean, "Số thùng đã có trong bảng (không xét đánh dấu xóa)
              active     TYPE abap_boolean, "Thùng còn dòng đang sử dụng (chưa xóa / dỡ thùng)
              issued     TYPE abap_boolean, "Thùng có dòng Đã xuất
@@ -110,6 +116,7 @@ CLASS zcl_thung_implement IMPLEMENTATION.
     DATA: lt_key      TYPE HASHED TABLE OF ty_key WITH UNIQUE KEY so_thung so_khsx material,
           lt_del_key  TYPE HASHED TABLE OF ty_key WITH UNIQUE KEY so_thung so_khsx material,
           lt_thung_kl TYPE SORTED TABLE OF ty_thung_kl WITH UNIQUE KEY so_thung khoi_luong gross_weight,
+          lt_thung_dt TYPE SORTED TABLE OF ty_thung_date WITH UNIQUE KEY so_thung ngay_nhap_kho,
           lt_thung    TYPE HASHED TABLE OF ty_thung WITH UNIQUE KEY so_thung,
           lt_so       TYPE HASHED TABLE OF ty_so WITH UNIQUE KEY so_khsx,
           lt_qty      TYPE HASHED TABLE OF ty_qty WITH UNIQUE KEY so_khsx material,
@@ -161,6 +168,13 @@ CLASS zcl_thung_implement IMPLEMENTATION.
                           gross_weight = <lfs_data>-gross_weight ) INTO TABLE lt_thung_kl.
           IF sy-subrc = 0.
             <lfs_thung>-kl_count = <lfs_thung>-kl_count + 1.
+          ENDIF.
+
+          " Một số thùng chỉ có một Ngày nhập kho (ô trống / sai định dạng cũng tính là một giá trị)
+          INSERT VALUE #( so_thung      = <lfs_data>-so_thung
+                          ngay_nhap_kho = <lfs_data>-ngay_nhap_kho ) INTO TABLE lt_thung_dt.
+          IF sy-subrc = 0.
+            <lfs_thung>-date_count = <lfs_thung>-date_count + 1.
           ENDIF.
 
           " SO/SO item đúng định dạng → gom để đọc Sales Order item, cộng số lượng trong file (Y)
@@ -322,6 +336,12 @@ CLASS zcl_thung_implement IMPLEMENTATION.
           " Một số thùng chỉ có một Net weight và một Gross weight
           IF <lfs_thung>-kl_count > 1.
             set_error( EXPORTING iv_message = |Thùng { <lfs_data>-so_thung } có nhiều Net weight / Gross weight khác nhau trong file, 1 thùng chỉ được có 1 giá trị mỗi loại|
+                       CHANGING  cs_data    = <lfs_data> ).
+          ENDIF.
+
+          " Một số thùng chỉ có một Ngày nhập kho
+          IF <lfs_thung>-date_count > 1.
+            set_error( EXPORTING iv_message = |Số thùng/Pallet { <lfs_data>-so_thung } đang có nhiều ngày nhập kho, kiểm tra lại|
                        CHANGING  cs_data    = <lfs_data> ).
           ENDIF.
 

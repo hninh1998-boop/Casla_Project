@@ -374,15 +374,19 @@ CLASS lhc_ManageFile IMPLEMENTATION.
 
     LOOP AT lt_file_c INTO DATA(ls_file_msg).
       DATA(ls_row) = ls_file_msg-%target[ 1 ].
+      " Message đã có số thùng thì không thêm tiền tố "Thùng ...:"
+      DATA(lv_row_text) = COND string( WHEN ls_row-SoThung IS NOT INITIAL AND ls_row-Message CS ls_row-SoThung
+                                       THEN ls_row-Message
+                                       ELSE |Thùng { ls_row-SoThung }: { ls_row-Message }| ).
       CASE ls_row-Messagetype.
         WHEN 'W'.
           lv_cnt_w = lv_cnt_w + 1.
           APPEND VALUE #( severity = if_abap_behv_message=>severity-warning
-                          text     = |Thùng { ls_row-SoThung }: { ls_row-Message }| ) TO lt_msg.
+                          text     = lv_row_text ) TO lt_msg.
         WHEN 'E'.
           lv_cnt_e = lv_cnt_e + 1.
           APPEND VALUE #( severity = if_abap_behv_message=>severity-error
-                          text     = |Thùng { ls_row-SoThung }: { ls_row-Message }| ) TO lt_msg.
+                          text     = lv_row_text ) TO lt_msg.
       ENDCASE.
     ENDLOOP.
 
