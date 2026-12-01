@@ -12,7 +12,7 @@ define table ztb_custom_hu {
   key so_khsx           : abap.char(17) not null;
   quantity              : abap.dec(13,3);
   storage_location      : lgort_d;
-  customer              : abap.char(2);
+  customer              : abap.char(10);
   ngay_nhap_kho         : abap.dats;
   tem                   : abap.char(1);
   khoi_luong            : abap.char(40);

@@ -157,7 +157,7 @@ sap.ui.define([
 				Material: "Mã hàng",
 				Quantity: "Số lượng (viên)\nVD: 100",
 				StorageLocation: "Kho (Storage Location)\nVD: 3002",
-				Customer: "Khách hàng\n2 ký tự, VD: CA",
+				Customer: "Khách hàng = Search Term 1 của Sold-to trên SO\nTối đa 10 ký tự, VD: AT3\nKhác SO: hệ thống cảnh báo",
 				NgayNhapKho: "DD/MM/YYYY\nVD: 08/10/2026",
 				Tem: "CÓ TEM / KHÔNG TEM",
 				KhoiLuong: "Khối lượng thùng mẫu (không bao gồm thùng)\nVD: 10, 100",
