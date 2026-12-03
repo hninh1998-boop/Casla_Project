@@ -48,7 +48,7 @@ sap.ui.define([
     //////////////////////////////////////////////////////////////////////////
     // Main Logic Export Excel
     //
-    // Nút "Export mẫu kiểm kê": file xlsx sinh hoàn toàn ở backend (static action ExportExcel →
+    // Nút "Export" (tự làm): file xlsx sinh hoàn toàn ở backend (static action ExportExcel →
     // zcl_ce_asset_kk_xlsx, 10 cột cố định theo file mẫu), FE chỉ gửi filter + sort đang áp
     // trên bảng rồi nhận file về (giống app Kế hoạch đóng cont).
     // Nút Export chuẩn của SmartTable vẫn để hiện (BA 03/12/2026) → xuất đúng các cột đang hiện.
