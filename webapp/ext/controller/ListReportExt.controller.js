@@ -38,7 +38,6 @@ sap.ui.define([
             if (oButton) {
                 oButton.setIcon("sap-icon://excel-attachment");
             }
-            hideStandardExport(this.getView());
         },
         exportExcel: function () {
             mainExport(this.getView());
@@ -47,37 +46,12 @@ sap.ui.define([
 
 
     //////////////////////////////////////////////////////////////////////////
-    // Ẩn nút Export chuẩn của SmartTable (export ở trình duyệt, gọi lại backend
-    // nhiều lần) → chỉ còn 1 nút "Export" sinh file ở backend.
-    //
-    // Toolbar của SmartTable dựng xong sau khi load metadata → gắn vào sự kiện
-    // "initialise" (và thử luôn 1 lần nếu đã dựng xong).
-    function hideStandardExport(oView) {
-        var oSmartTable = findMainSmartTable(oView);
-        if (!oSmartTable || oSmartTable._bKkExportHidden) { return; }
-        oSmartTable._bKkExportHidden = true;
-
-        function hide() {
-            var oToolbar = oSmartTable.getToolbar && oSmartTable.getToolbar();
-            if (!oToolbar || !oToolbar.getContent) { return; }
-            oToolbar.getContent().forEach(function (oControl) {
-                var sId = oControl.getId() || "";
-                if (/btnExcelExport$/.test(sId) || /-btnExcelExport-internalSplitBtn$/.test(sId)) {
-                    oControl.setVisible(false);
-                }
-            });
-        }
-
-        oSmartTable.attachInitialise(hide);
-        hide();
-    }
-
-
-    //////////////////////////////////////////////////////////////////////////
     // Main Logic Export Excel
     //
-    // File xlsx sinh hoàn toàn ở backend (static action ExportExcel → zcl_ce_asset_kk_xlsx),
-    // FE chỉ gửi filter + sort đang áp trên bảng rồi nhận file về (giống app Kế hoạch đóng cont).
+    // Nút "Export mẫu kiểm kê": file xlsx sinh hoàn toàn ở backend (static action ExportExcel →
+    // zcl_ce_asset_kk_xlsx, 10 cột cố định theo file mẫu), FE chỉ gửi filter + sort đang áp
+    // trên bảng rồi nhận file về (giống app Kế hoạch đóng cont).
+    // Nút Export chuẩn của SmartTable vẫn để hiện (BA 03/12/2026) → xuất đúng các cột đang hiện.
     function mainExport(oView) {
         var oRaw = getRaw(oView);
 

@@ -5,7 +5,7 @@
     "type": "application",
     "i18n": "i18n/i18n.properties",
     "applicationVersion": {
-      "version": "0.0.1"
+      "version": "0.0.2"
     },
     "title": "{{appTitle}}",
     "description": "{{appDescription}}",
@@ -134,7 +134,7 @@
                 "Actions": {
                   "exportExcel": {
                     "id": "exportExcelButton",
-                    "text": "Export",
+                    "text": "Export mẫu kiểm kê",
                     "press": "exportExcel",
                     "requiresSelection": false
                   }
