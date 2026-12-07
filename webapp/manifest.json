@@ -152,43 +152,26 @@
                       "requiresSelection": true,
                       "text": "Change header"
                     },
+                    "ChangeCountry": {
+                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnChangeCountry",
+                      "visible": true,
+                      "enabled": true,
+                      "requiresSelection": true,
+                      "text": "Sửa nước đến"
+                    },
                     "PrintPDF": {
-                      "text": "Print PDF",
-                      "menu": ["PrintEUR1", "PrintUK", "PrintEAV"]
-                    },
-                    "PrintEUR1": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnPrintEUR1",
+                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnPrintPDF",
+                      "visible": true,
+                      "enabled": true,
                       "requiresSelection": true,
-                      "text": "EUR1"
-                    },
-                    "PrintUK": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnPrintUK",
-                      "requiresSelection": true,
-                      "text": "EUR1.UK"
-                    },
-                    "PrintEAV": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnPrintEAV",
-                      "requiresSelection": true,
-                      "text": "EAV"
+                      "text": "Print PDF"
                     },
                     "ExportExcel": {
-                      "text": "Export Excel",
-                      "menu": ["ExcelEUR1", "ExcelUK", "ExcelEAV"]
-                    },
-                    "ExcelEUR1": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnExcelEUR1",
+                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnExportExcel",
+                      "visible": true,
+                      "enabled": true,
                       "requiresSelection": true,
-                      "text": "EUR1"
-                    },
-                    "ExcelUK": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnExcelUK",
-                      "requiresSelection": true,
-                      "text": "EUR1.UK"
-                    },
-                    "ExcelEAV": {
-                      "press": ".extension.zcoov4.ext.controller.ListReportExt.btnExcelEAV",
-                      "requiresSelection": true,
-                      "text": "EAV"
+                      "text": "Export Excel"
                     }
                   }
                 }

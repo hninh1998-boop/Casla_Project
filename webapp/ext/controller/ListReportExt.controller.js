@@ -32,8 +32,8 @@ sap.ui.define([
         ["CONo", "NO"],
         ["Description", "Description (ô 8)"]
     ];
-    // Form in do user chọn ở nút Print PDF / Export Excel (FS v0.03 bỏ chọn form theo Sales District)
-    var FORMS = { EUR1: "EUR1", UK: "EUR1.UK", EAV: "EAV" };
+    // Nước đến (ô For submission to) quyết định form CO: EU → EUR1, UK → EUR1.UK, Russia → EAV (chốt 07/12/2026).
+    // Mặc định lấy phần sau dấu phẩy cuối của Inco. Loc2; nút "Sửa nước đến" ghi đè, để trống = lấy lại theo Inco. Loc2
     // HS code chỉ chọn 1 trong 2 giá trị (FS); "" = giữ nguyên, "D" = xóa
     var HTS_OPTIONS = [
         ["", "(giữ nguyên)"],
@@ -221,20 +221,76 @@ sap.ui.define([
         },
 
         /* ================================================================
-         *  PRINT PDF / EXPORT EXCEL - nút xổ xuống 3 form (FS v0.03), gọi action PrintPDF / ExportExcel
-         *  với tham số FormType cho các Pro-forma đang chọn. Gửi chung 1 $batch → backend gộp các Pro-forma
-         *  cùng Exporter + Consignee + From + To thành 1 CO, trả 1 file
+         *  SỬA NƯỚC ĐẾN - ghi đè nước đến (form CO tự chọn lại theo nước) cho các Pro-forma đang chọn
          * ================================================================ */
-        btnPrintEUR1: function () { this._printPDF(FORMS.EUR1); },
-        btnPrintUK: function () { this._printPDF(FORMS.UK); },
-        btnPrintEAV: function () { this._printPDF(FORMS.EAV); },
-        btnExcelEUR1: function () { this._exportExcel(FORMS.EUR1); },
-        btnExcelUK: function () { this._exportExcel(FORMS.UK); },
-        btnExcelEAV: function () { this._exportExcel(FORMS.EAV); },
-
-        _printPDF: function (sForm) {
+        btnChangeCountry: function () {
             var that = this;
-            this._callFileAction("PrintPDF", sForm, function (aFiles) {
+            var aContexts = this._getSelectedContexts();
+            if (!aContexts.length) {
+                MessageToast.show("Vui lòng chọn ít nhất 1 dòng.");
+                return;
+            }
+            if (!this._countryDialog) {
+                this._countryInfo = new Text().addStyleClass("sapUiSmallMarginBottom");
+                this._countryInput = new Input({ width: "100%", maxLength: 40 });
+                this._countryDialog = new Dialog({
+                    title: "Sửa nước đến",
+                    contentWidth: "26rem",
+                    content: [new VBox({
+                        items: [
+                            this._countryInfo,
+                            new Label({ text: "Nước đến (vd. SPAIN, UNITED KINGDOM, RUSSIA)", labelFor: this._countryInput }),
+                            this._countryInput,
+                            new Text({ text: "Để trống = lấy lại theo Inco. Loc2. Form CO tự chọn theo nước: " +
+                                "EU → EUR1, UK → EUR1.UK, Russia → EAV." }).addStyleClass("sapUiSmallMarginTop")
+                        ]
+                    }).addStyleClass("sapUiSmallMargin")],
+                    beginButton: new Button({
+                        text: "Save",
+                        type: "Emphasized",
+                        press: function () {
+                            var sValue = that._countryInput.getValue().trim().toUpperCase();
+                            that._countryDialog.close();
+                            that._saveHeaderChanges(that._countryContexts, { SubmissionTo: sValue });
+                        }
+                    }),
+                    endButton: new Button({
+                        text: "Cancel",
+                        press: function () { that._countryDialog.close(); }
+                    })
+                });
+                this.getView().addDependent(this._countryDialog);
+            }
+            // Ô nhập để trống (Save trống = lấy lại theo Inco. Loc2); placeholder = nước đang in.
+            // Đọc riêng Inco. Loc2 / nước tự động / form (bảng không tải các cột không hiển thị)
+            this._countryInput.setValue("").setPlaceholder("");
+            this._countryInfo.setText(aContexts.length + " Pro-forma.");
+            if (aContexts.length === 1) {
+                var oBinding = this.base.getExtensionAPI().getModel().bindContext(aContexts[0].getPath(), null, {
+                    $select: ["ProFormaInvoice", "PortTo", "CountryAuto", "SubmissionTo", "FormType"]
+                });
+                oBinding.getBoundContext().requestObject().then(function (oRow) {
+                    oRow = oRow || {};
+                    that._countryInfo.setText("Pro-forma " + oRow.ProFormaInvoice + " - Inco. Loc2: " +
+                        (oRow.PortTo || "(trống)") + " → " + (oRow.CountryAuto || "(trống)") + ". Đang in: " +
+                        (oRow.SubmissionTo || "(trống)") + " / form " + (oRow.FormType || "(chưa có)") + ".");
+                    that._countryInput.setPlaceholder(oRow.SubmissionTo || "");
+                }).catch(function () { /* chỉ là thông tin tham khảo */ }).finally(function () {
+                    oBinding.destroy();
+                });
+            }
+            this._countryContexts = aContexts;
+            this._countryDialog.open();
+        },
+
+        /* ================================================================
+         *  PRINT PDF / EXPORT EXCEL - gọi action PrintPDF / ExportExcel cho các Pro-forma đang chọn.
+         *  Gửi chung 1 $batch → backend gộp các Pro-forma cùng Exporter + Consignee + From + To + nước đến
+         *  thành 1 CO; form của từng CO theo nước đến; trả 1 file
+         * ================================================================ */
+        btnPrintPDF: function () {
+            var that = this;
+            this._callFileAction("PrintPDF", function (aFiles) {
                 var aPdf = aFiles.map(function (oFile) {
                     var oConv = that._b64ToSources(oFile.FileContent, oFile.MimeType || "application/pdf");
                     return {
@@ -250,15 +306,15 @@ sap.ui.define([
             });
         },
 
-        _exportExcel: function (sForm) {
+        btnExportExcel: function () {
             var that = this;
-            this._callFileAction("ExportExcel", sForm, function (aFiles) {
+            this._callFileAction("ExportExcel", function (aFiles) {
                 aFiles.forEach(function (oFile) { that._downloadFile(oFile, "CO"); });
                 MessageToast.show("Export thành công!");
             });
         },
 
-        _callFileAction: function (sActionName, sForm, fnSuccess) {
+        _callFileAction: function (sActionName, fnSuccess) {
             var that = this;
             var aContexts = this._getSelectedContexts();
             if (!aContexts.length) {
@@ -267,14 +323,13 @@ sap.ui.define([
             }
 
             var oModel = this.base.getExtensionAPI().getModel();
-            var oBusy = new BusyDialog({ text: "Đang xử lý " + aContexts.length + " Pro-forma (form " + sForm + ")..." });
+            var oBusy = new BusyDialog({ text: "Đang xử lý " + aContexts.length + " Pro-forma..." });
             oBusy.open();
 
             var sGroupId = sActionName + "Group";
             var aPromises = aContexts.map(function (oContext) {
                 var oOperation = oModel.bindContext(NAMESPACE + sActionName + "(...)", oContext,
                     { $$groupId: sGroupId });
-                oOperation.setParameter("FormType", sForm);
                 return oOperation.execute().then(function () {
                     return oOperation.getBoundContext().getObject();
                 });

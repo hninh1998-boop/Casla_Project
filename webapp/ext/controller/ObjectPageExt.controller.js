@@ -24,7 +24,8 @@ sap.ui.define([
     // Custom entity CO không có draft → sửa bằng popup, ghi bằng PATCH chuẩn (behavior update) trong 1 $batch.
     var HEADER_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"]
+        ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"],
+        ["SubmissionTo", "Nước đến (form CO theo nước - xóa trắng = lấy lại theo Inco. Loc2)"]
     ];
     var HTS_OPTIONS = [["", "(trống)"], ["420222", "420222"], ["420292", "420292"]];
     var ITEM_FIELDS = [
@@ -145,7 +146,8 @@ sap.ui.define([
                 }
             };
             HEADER_FIELDS.forEach(function (aField) {
-                fnAdd(aField[0], this._headerInputs[aField[0]].getValue().trim());
+                var sValue = this._headerInputs[aField[0]].getValue().trim();
+                fnAdd(aField[0], aField[0] === "SubmissionTo" ? sValue.toUpperCase() : sValue);
             }, this);
             fnAdd("HTSCode", this._htsSelect.getSelectedKey());
             var bRetro = this._retroCheck.getSelected();
