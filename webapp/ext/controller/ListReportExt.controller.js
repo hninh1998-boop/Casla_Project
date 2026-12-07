@@ -16,34 +16,24 @@ sap.ui.define([
     "sap/ui/core/Item",
     "sap/ui/core/HTML",
     "sap/ui/core/util/File",
-    "sap/base/Log"
+    "sap/base/Log",
+    "zcoov4/ext/controller/RemarkEditor"
 ], function (
     ControllerExtension, MessageToast, MessageBox, BusyDialog, PDFViewer, Dialog, Toolbar,
-    ToolbarSpacer, Select, VBox, Button, Text, Label, Input, Item, HTML, File, Log
+    ToolbarSpacer, Select, VBox, Button, Text, Label, Input, Item, HTML, File, Log, RemarkEditor
 ) {
     "use strict";
 
     var NAMESPACE = "com.sap.gateway.srvd.zui_co.v0001.";
 
     // Các trường nhập tay ở header (ZTB_CO_TEXT) sửa được bằng nút Change header
+    // (FS v0.03: bỏ REF NO. / ART NO., thêm Remark nhiều dòng cho cả 3 form)
     var TEXT_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8)"],
-        ["RefNo", "REF NO. (ô 8 - EUR1)"],
-        ["ArtNo", "ART NO. (ô 8 - EUR1)"]
+        ["Description", "Description (ô 8)"]
     ];
-    // Trường nào in trên form nào (FormType: EUR1 / EUR1.UK / EAV); không khai báo = in trên mọi form.
-    // Popup chỉ hiện trường của các form đang chọn; lưu chỉ ghi trường đó cho Pro-forma có form tương ứng.
-    var FIELD_FORMS = {
-        IssuedRetro: ["EUR1", "EUR1.UK"],
-        RefNo: ["EUR1"],
-        ArtNo: ["EUR1"]
-    };
-    // Pro-forma chưa có form (Sales District chưa có mẫu) → coi như mọi trường đều dùng được
-    var fieldApplies = function (sField, sForm) {
-        var aForms = FIELD_FORMS[sField];
-        return !aForms || !sForm || aForms.indexOf(sForm) >= 0;
-    };
+    // Form in do user chọn ở nút Print PDF / Export Excel (FS v0.03 bỏ chọn form theo Sales District)
+    var FORMS = { EUR1: "EUR1", UK: "EUR1.UK", EAV: "EAV" };
     // HS code chỉ chọn 1 trong 2 giá trị (FS); "" = giữ nguyên, "D" = xóa
     var HTS_OPTIONS = [
         ["", "(giữ nguyên)"],
@@ -70,7 +60,7 @@ sap.ui.define([
         },
 
         /* ================================================================
-         *  CHANGE HEADER - sửa NO / HS code / Issued Retrospectively / REF NO. / ART NO. cho nhiều Pro-forma cùng lúc
+         *  CHANGE HEADER - sửa NO / Description / HS code / Issued Retrospectively / Remark cho nhiều Pro-forma cùng lúc
          *  (sửa từng Pro-forma thì vào màn hình chi tiết → Edit / Save)
          *  Ghi bằng PATCH chuẩn của entity (behavior update), gom 1 $batch
          * ================================================================ */
@@ -84,7 +74,6 @@ sap.ui.define([
 
             if (!this._textDialog) {
                 this._textInputs = {};
-                this._fieldControls = {};   // trường → [Label, control] để ẩn / hiện theo form
                 var aItems = [
                     new Text({ text: "Để trống = giữ nguyên giá trị đang có, nhập D = xóa giá trị." })
                         .addStyleClass("sapUiSmallMarginBottom")
@@ -99,7 +88,6 @@ sap.ui.define([
                 var fnAdd = function (sField, sLabel, oControl, bMarginTop) {
                     var oLabel = new Label({ text: sLabel, labelFor: oControl });
                     if (bMarginTop) { oLabel.addStyleClass("sapUiSmallMarginTop"); }
-                    that._fieldControls[sField] = [oLabel, oControl];
                     aItems.push(oLabel, oControl);
                 };
                 fnAdd("HTSCode", "HS Code", this._htsSelect, false);
@@ -110,13 +98,18 @@ sap.ui.define([
                         return new Item({ key: aOption[0], text: aOption[1] });
                     })
                 });
-                fnAdd("IssuedRetro", "Issued Retrospectively (ô 7 - EUR1 / UK)", this._retroSelect, true);
+                fnAdd("IssuedRetro", "Issued Retrospectively (ô 7 - chỉ in trên EUR1 / EUR1.UK)", this._retroSelect, true);
 
                 TEXT_FIELDS.forEach(function (aField) {
                     var oInput = new Input({ width: "100%" });
                     that._textInputs[aField[0]] = oInput;
                     fnAdd(aField[0], aField[1], oInput, true);
                 });
+
+                // Remark (ô 8, sau số cont/seal): mỗi ô 1 dòng in; để trống = giữ nguyên, 1 dòng "D" = xóa
+                this._remarkEditor = RemarkEditor.create();
+                aItems.push(new Label({ text: "Remark (ô 8 - mỗi ô là 1 dòng, nút + để thêm dòng)" })
+                    .addStyleClass("sapUiSmallMarginTop"), this._remarkEditor.control);
 
                 this._textDialog = new Dialog({
                     title: "Change header",
@@ -127,6 +120,10 @@ sap.ui.define([
                         type: "Emphasized",
                         press: function () {
                             var oChanges = that._getHeaderChanges();
+                            if ((oChanges.Remark || "").length > RemarkEditor.MAX_LENGTH) {
+                                MessageBox.error("Remark tối đa " + RemarkEditor.MAX_LENGTH + " ký tự.");
+                                return;
+                            }
                             if (!Object.keys(oChanges).length) {
                                 MessageToast.show("Chưa nhập giá trị nào để thay đổi.");
                                 return;
@@ -150,15 +147,7 @@ sap.ui.define([
             });
             this._htsSelect.setSelectedKey("");
             this._retroSelect.setSelectedKey("");
-
-            // Chỉ hiện trường của các form đang chọn (vd. chỉ chọn UK / EAV thì ẩn REF NO., ART NO.)
-            var aForms = aContexts.map(function (oContext) {
-                return (oContext.getObject() || {}).FormType || "";
-            });
-            Object.keys(this._fieldControls).forEach(function (sField) {
-                var bVisible = aForms.some(function (sForm) { return fieldApplies(sField, sForm); });
-                that._fieldControls[sField].forEach(function (oControl) { oControl.setVisible(bVisible); });
-            });
+            this._remarkEditor.setLines([], RemarkEditor.split(oRow.Remark).join(" | "));
 
             this._textContexts = aContexts;
             this._textDialog.open();
@@ -180,6 +169,10 @@ sap.ui.define([
             var sRetro = this._retroSelect.getSelectedKey();
             if (sRetro) {
                 oChanges.IssuedRetro = sRetro === "X";
+            }
+            var aRemark = this._remarkEditor.getLines();
+            if (aRemark.length) {
+                oChanges.Remark = aRemark.length === 1 && aRemark[0].toUpperCase() === "D" ? "" : aRemark.join("\n");
             }
             return oChanges;
         },
@@ -205,14 +198,10 @@ sap.ui.define([
                 return oBinding.getBoundContext().requestObject();
             })).then(function () {
                 var aPatches = [];
-                aBindings.forEach(function (oBinding, iIndex) {
+                aBindings.forEach(function (oBinding) {
                     var oContext = oBinding.getBoundContext();
-                    var sForm = (aContexts[iIndex].getObject() || {}).FormType || "";
                     aFields.forEach(function (sField) {
-                        // Trường không in trên form của Pro-forma này → không ghi (vd. REF NO. cho Pro-forma UK)
-                        if (fieldApplies(sField, sForm)) {
-                            aPatches.push(oContext.setProperty(sField, oChanges[sField], sGroupId));
-                        }
+                        aPatches.push(oContext.setProperty(sField, oChanges[sField], sGroupId));
                     });
                 });
                 oModel.submitBatch(sGroupId);
@@ -232,12 +221,20 @@ sap.ui.define([
         },
 
         /* ================================================================
-         *  PRINT PDF / EXPORT EXCEL - gọi action PrintPDF / ExportExcel cho các Pro-forma đang chọn
-         *  Gửi chung 1 $batch → backend gom thành file (form EUR1 / EUR1.UK theo Sales District)
+         *  PRINT PDF / EXPORT EXCEL - nút xổ xuống 3 form (FS v0.03), gọi action PrintPDF / ExportExcel
+         *  với tham số FormType cho các Pro-forma đang chọn. Gửi chung 1 $batch → backend gộp các Pro-forma
+         *  cùng Exporter + Consignee + From + To thành 1 CO, trả 1 file
          * ================================================================ */
-        btnPrintPDF: function () {
+        btnPrintEUR1: function () { this._printPDF(FORMS.EUR1); },
+        btnPrintUK: function () { this._printPDF(FORMS.UK); },
+        btnPrintEAV: function () { this._printPDF(FORMS.EAV); },
+        btnExcelEUR1: function () { this._exportExcel(FORMS.EUR1); },
+        btnExcelUK: function () { this._exportExcel(FORMS.UK); },
+        btnExcelEAV: function () { this._exportExcel(FORMS.EAV); },
+
+        _printPDF: function (sForm) {
             var that = this;
-            this._callFileAction("PrintPDF", function (aFiles) {
+            this._callFileAction("PrintPDF", sForm, function (aFiles) {
                 var aPdf = aFiles.map(function (oFile) {
                     var oConv = that._b64ToSources(oFile.FileContent, oFile.MimeType || "application/pdf");
                     return {
@@ -253,15 +250,15 @@ sap.ui.define([
             });
         },
 
-        btnExportExcel: function () {
+        _exportExcel: function (sForm) {
             var that = this;
-            this._callFileAction("ExportExcel", function (aFiles) {
+            this._callFileAction("ExportExcel", sForm, function (aFiles) {
                 aFiles.forEach(function (oFile) { that._downloadFile(oFile, "CO"); });
                 MessageToast.show("Export thành công!");
             });
         },
 
-        _callFileAction: function (sActionName, fnSuccess) {
+        _callFileAction: function (sActionName, sForm, fnSuccess) {
             var that = this;
             var aContexts = this._getSelectedContexts();
             if (!aContexts.length) {
@@ -270,13 +267,14 @@ sap.ui.define([
             }
 
             var oModel = this.base.getExtensionAPI().getModel();
-            var oBusy = new BusyDialog({ text: "Đang xử lý " + aContexts.length + " Pro-forma..." });
+            var oBusy = new BusyDialog({ text: "Đang xử lý " + aContexts.length + " Pro-forma (form " + sForm + ")..." });
             oBusy.open();
 
             var sGroupId = sActionName + "Group";
             var aPromises = aContexts.map(function (oContext) {
                 var oOperation = oModel.bindContext(NAMESPACE + sActionName + "(...)", oContext,
                     { $$groupId: sGroupId });
+                oOperation.setParameter("FormType", sForm);
                 return oOperation.execute().then(function () {
                     return oOperation.getBoundContext().getObject();
                 });

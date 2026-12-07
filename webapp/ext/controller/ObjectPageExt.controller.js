@@ -12,10 +12,11 @@ sap.ui.define([
     "sap/m/Select",
     "sap/m/CheckBox",
     "sap/ui/core/Item",
-    "sap/base/Log"
+    "sap/base/Log",
+    "zcoov4/ext/controller/RemarkEditor"
 ], function (
     ControllerExtension, MessageToast, MessageBox, BusyDialog, Dialog, VBox, Button, Text, Label, Input, Select,
-    CheckBox, Item, Log
+    CheckBox, Item, Log, RemarkEditor
 ) {
     "use strict";
 
@@ -23,17 +24,9 @@ sap.ui.define([
     // Custom entity CO không có draft → sửa bằng popup, ghi bằng PATCH chuẩn (behavior update) trong 1 $batch.
     var HEADER_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"],
-        ["RefNo", "REF NO. (ô 8 - EUR1)"],
-        ["ArtNo", "ART NO. (ô 8 - EUR1)"]
+        ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"]
     ];
     var HTS_OPTIONS = [["", "(trống)"], ["420222", "420222"], ["420292", "420292"]];
-    // Trường nào in trên form nào (giống Change header ở màn hình ngoài); không khai báo = mọi form
-    var FIELD_FORMS = {
-        IssuedRetro: ["EUR1", "EUR1.UK"],
-        RefNo: ["EUR1"],
-        ArtNo: ["EUR1"]
-    };
     var ITEM_FIELDS = [
         ["Quantity", "Quantity (PCS)"],
         ["CTNS", "CTNS"],
@@ -91,7 +84,7 @@ sap.ui.define([
         },
 
         /* ================================================================
-         *  HEADER - NO / HS code / Issued Retrospectively / REF NO. / ART NO. (ZTB_CO_TEXT)
+         *  HEADER - NO / Description / HS code / Issued Retrospectively / Remark (ZTB_CO_TEXT)
          * ================================================================ */
         btnEditHeader: function () {
             var that = this;
@@ -100,7 +93,6 @@ sap.ui.define([
 
             if (!this._headerDialog) {
                 this._headerInputs = {};
-                this._fieldControls = {};   // trường → các control để ẩn / hiện theo form
                 var aItems = [];
                 this._htsSelect = new Select({
                     width: "100%",
@@ -109,19 +101,25 @@ sap.ui.define([
                     })
                 });
                 aItems.push(new Label({ text: "HS Code", labelFor: this._htsSelect }), this._htsSelect);
-                // Ô 7 (FS v0.02): tích = in "ISSUED RETROSPECTIVELY" (chỉ EUR1 / UK)
-                this._retroCheck = new CheckBox({ text: "ISSUED RETROSPECTIVELY (ô 7)" })
+                // Ô 7 (FS v0.02): tích = in "ISSUED RETROSPECTIVELY" (chỉ in trên form EUR1 / EUR1.UK)
+                this._retroCheck = new CheckBox({ text: "ISSUED RETROSPECTIVELY (ô 7 - EUR1 / EUR1.UK)" })
                     .addStyleClass("sapUiSmallMarginTop");
-                this._fieldControls.IssuedRetro = [this._retroCheck];
                 aItems.push(this._retroCheck);
                 HEADER_FIELDS.forEach(function (aField) {
                     var oInput = new Input({ width: "100%" });
                     var oLabel = new Label({ text: aField[1], labelFor: oInput }).addStyleClass("sapUiSmallMarginTop");
                     that._headerInputs[aField[0]] = oInput;
-                    that._fieldControls[aField[0]] = [oLabel, oInput];
                     aItems.push(oLabel, oInput);
                 });
+                // Remark (FS v0.03, ô 8 cả 3 form): mỗi ô 1 dòng in, nút + thêm dòng, × xóa dòng
+                this._remarkEditor = RemarkEditor.create();
+                aItems.push(new Label({ text: "Remark (ô 8 - mỗi ô là 1 dòng, nút + để thêm dòng)" })
+                    .addStyleClass("sapUiSmallMarginTop"), this._remarkEditor.control);
                 this._headerDialog = this._createDialog("Edit CO Information", aItems, function () {
+                    if (that._remarkEditor.getLines().join("\n").length > RemarkEditor.MAX_LENGTH) {
+                        MessageBox.error("Remark tối đa " + RemarkEditor.MAX_LENGTH + " ký tự.");
+                        return;
+                    }
                     that._headerDialog.close();
                     that._saveHeader();
                 });
@@ -133,12 +131,7 @@ sap.ui.define([
             });
             this._htsSelect.setSelectedKey(oData.HTSCode || "");
             this._retroCheck.setSelected(!!oData.IssuedRetro);
-            // Chỉ hiện trường in trên form của Pro-forma này (UK / EAV: ẩn REF NO., ART NO.; EAV: ẩn ô 7)
-            Object.keys(this._fieldControls).forEach(function (sField) {
-                var aForms = FIELD_FORMS[sField];
-                var bVisible = !aForms || !oData.FormType || aForms.indexOf(oData.FormType) >= 0;
-                that._fieldControls[sField].forEach(function (oControl) { oControl.setVisible(bVisible); });
-            });
+            this._remarkEditor.setLines(RemarkEditor.split(oData.Remark));
             this._headerDialog.open();
         },
 
@@ -158,6 +151,10 @@ sap.ui.define([
             var bRetro = this._retroCheck.getSelected();
             if (bRetro !== !!oData.IssuedRetro) {
                 aChanges.push({ context: oContext, field: "IssuedRetro", value: bRetro });
+            }
+            var sRemark = this._remarkEditor.getLines().join("\n");
+            if (sRemark !== RemarkEditor.split(oData.Remark).join("\n")) {
+                aChanges.push({ context: oContext, field: "Remark", value: sRemark });
             }
             this._patch(aChanges);
         },
