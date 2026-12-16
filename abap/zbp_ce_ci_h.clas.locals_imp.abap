@@ -169,12 +169,12 @@ CLASS lhc_header IMPLEMENTATION.
         et_result  = DATA(lt_data)
     ).
 
-    "10.HTS CODE / 12.: giá trị user tích chọn ở popup trước khi in (parameter của action)
+    "12. / Bank: giá trị user chọn ở popup trước khi in (parameter của action)
+    "10.HTS CODE: FS v9 lấy theo app Khai báo mô tả hàng hóa (gộp theo invoice), không dùng giá trị popup
     DATA(ls_param) = keys[ 1 ]-%param.
-    LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<lfs_data>).
-      <lfs_data>-HTSCode     = ls_param-HTSCode.
-      <lfs_data>-QuartzSlabs = ls_param-QuartzSlabs.
-    ENDLOOP.
+    zcl_ce_ci_f01=>fill_print_params( EXPORTING iv_quartzslabs = ls_param-QuartzSlabs
+                                                iv_bank        = ls_param-Bank
+                                      CHANGING  ct_data        = lt_data ).
 
     """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
     "2. Gen adobe
@@ -280,11 +280,13 @@ CLASS lhc_header IMPLEMENTATION.
                 && |</Cell6>|
             && |</Row2>|.
       ENDLOOP.
-      "DISCOUNT / CLAIM-CREDIT của invoice → TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT
+      "DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit (FS v9) của invoice
+      "→ TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT + Price Adjustment Credit
       zcl_ce_ci_f01=>get_adjustments( EXPORTING iv_proformainvoice = ls_data_grp-ProFormaInvoice
                                       IMPORTING ev_discount        = DATA(lv_discount)
-                                                ev_claim           = DATA(lv_claim) ).
-      DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim ).
+                                                ev_claim           = DATA(lv_claim)
+                                                ev_price_adj       = DATA(lv_price_adj) ).
+      DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj ).
 
       "In words theo TOTAL - phải lấy trước khi format
       DATA(lv_inwords) = zcl_ce_ci_f01=>amount_to_words(
@@ -293,6 +295,7 @@ CLASS lhc_header IMPLEMENTATION.
       DATA(lv_currency)         = ls_member_table2-TransactionCurrency.
       DATA(lv_discount_string)  = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_discount ).
       DATA(lv_claim_string)     = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_claim ).
+      DATA(lv_price_adj_string) = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_price_adj ).
       DATA(lv_grand_string)     = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_grand_total ).
       lv_total_quantity = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_total_quantity ).
       lv_total_amount   = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_total_amount ).
@@ -382,6 +385,14 @@ CLASS lhc_header IMPLEMENTATION.
                           && |</Cell1>|
                           && |</Row15>| ).
 
+      "FS v9: thông tin ngân hàng - mỗi dòng 1 dòng trên form
+      DATA(lt_bank_lines) = zcl_ce_ci_f01=>get_bank_lines( ls_data_table3-Bank ).
+      DATA(lv_bank_xml) = REDUCE string( INIT lv_b = ``
+                                         FOR lv_bank_line IN lt_bank_lines
+                                         NEXT lv_b = COND #( WHEN lv_b IS INITIAL
+                                                             THEN zcl_utility_ninhnh=>escape_xml( iv_text = lv_bank_line )
+                                                             ELSE |{ lv_b }&#10;{ zcl_utility_ninhnh=>escape_xml( iv_text = lv_bank_line ) }| ) ).
+
       DATA(lv_sub4) =
         |<Sub4>|
             && |<Table1>|
@@ -402,18 +413,31 @@ CLASS lhc_header IMPLEMENTATION.
                                     && |{ lv_currency } { lv_total_amount }|
                                 && |</Cell5>|
                             && |</Row3>|
+                            "FS v9: DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit = 0 → không gửi dòng,
+                            "form ẩn dòng (subform occur min = 0)
                             "DISCOUNT (as for free sample)
-                            && |<Row4>|
-                                && |<Cell5>|
-                                    && |{ lv_currency } { lv_discount_string }|
-                                && |</Cell5>|
-                            && |</Row4>|
+                            "Tên RowDisc / RowClaim (không dùng Row4/Row5): khi không gửi dòng, XFA scope matching
+                            "sẽ cho Row4/Row5 của Table2 lấy nhầm data Row4/Row5 của Table1 (REMARKS / ngân hàng)
+                            && COND string( WHEN lv_discount IS NOT INITIAL
+                                            THEN |<RowDisc>|
+                                              && |<Cell5>|
+                                                  && |{ lv_currency } { lv_discount_string }|
+                                              && |</Cell5>|
+                                              && |</RowDisc>| )
                             "CLAIM/CREDIT
-                            && |<Row5>|
-                                && |<Cell5>|
-                                    && |{ lv_currency } { lv_claim_string }|
-                                && |</Cell5>|
-                            && |</Row5>|
+                            && COND string( WHEN lv_claim IS NOT INITIAL
+                                            THEN |<RowClaim>|
+                                              && |<Cell5>|
+                                                  && |{ lv_currency } { lv_claim_string }|
+                                              && |</Cell5>|
+                                              && |</RowClaim>| )
+                            "Price Adjustment Credit (ZC05, ZC06)
+                            && COND string( WHEN lv_price_adj IS NOT INITIAL
+                                            THEN |<RowAdj>|
+                                              && |<Cell5>|
+                                                  && |{ lv_currency } { lv_price_adj_string }|
+                                              && |</Cell5>|
+                                              && |</RowAdj>| )
                             "TOTAL
                             && |<Row6>|
                                 && |<Cell3>|
@@ -433,6 +457,14 @@ CLASS lhc_header IMPLEMENTATION.
                         && |</Table3>|
                     && |</Sub4.2>|
                 && |</Row4>|
+                "FS v9: khung thông tin thanh toán theo ngân hàng user chọn (sheet Ngân hàng)
+                && |<Row5>|
+                    && |<Sub4.3>|
+                        && |<DataBank>|
+                            && |{ lv_bank_xml }|
+                        && |</DataBank>|
+                    && |</Sub4.3>|
+                && |</Row5>|
             && |</Table1>|
         && |</Sub4>|.
 
@@ -536,12 +568,12 @@ CLASS lhc_header IMPLEMENTATION.
         et_result  = DATA(lt_data)
     ).
 
-    "10.HTS CODE / 12.: giá trị user tích chọn ở popup trước khi in (parameter của action)
+    "12. / Bank: giá trị user chọn ở popup trước khi in (parameter của action)
+    "10.HTS CODE: FS v9 lấy theo app Khai báo mô tả hàng hóa (gộp theo invoice), không dùng giá trị popup
     DATA(ls_param) = keys[ 1 ]-%param.
-    LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<lfs_data>).
-      <lfs_data>-HTSCode     = ls_param-HTSCode.
-      <lfs_data>-QuartzSlabs = ls_param-QuartzSlabs.
-    ENDLOOP.
+    zcl_ce_ci_f01=>fill_print_params( EXPORTING iv_quartzslabs = ls_param-QuartzSlabs
+                                                iv_bank        = ls_param-Bank
+                                      CHANGING  ct_data        = lt_data ).
 
     "Dòng cho bảng Packing List: chỉ lấy item (dòng tách batch / TAN không tách batch), bỏ header
     "Phần đầu form (To, LOT#...) vẫn lấy theo lt_data (dòng TAN) như cũ
@@ -780,6 +812,14 @@ CLASS lhc_header IMPLEMENTATION.
                           && |</Cell1>|
                           && |</Row15>| ).
 
+      "FS v9: thông tin ngân hàng - mỗi dòng 1 dòng trên form
+      DATA(lt_bank_lines) = zcl_ce_ci_f01=>get_bank_lines( ls_data_table3-Bank ).
+      DATA(lv_bank_xml) = REDUCE string( INIT lv_b = ``
+                                         FOR lv_bank_line IN lt_bank_lines
+                                         NEXT lv_b = COND #( WHEN lv_b IS INITIAL
+                                                             THEN zcl_utility_ninhnh=>escape_xml( iv_text = lv_bank_line )
+                                                             ELSE |{ lv_b }&#10;{ zcl_utility_ninhnh=>escape_xml( iv_text = lv_bank_line ) }| ) ).
+
       DATA(lv_sub4) =
         |<Sub4>|
             && |<Table1>|
@@ -819,6 +859,14 @@ CLASS lhc_header IMPLEMENTATION.
                         && |</Table3>|
                     && |</Sub4.2>|
                 && |</Row4>|
+                "FS v9: khung thông tin thanh toán theo ngân hàng user chọn (sheet Ngân hàng)
+                && |<Row5>|
+                    && |<Sub4.3>|
+                        && |<DataBank>|
+                            && |{ lv_bank_xml }|
+                        && |</DataBank>|
+                    && |</Sub4.3>|
+                && |</Row5>|
             && |</Table1>|
         && |</Sub4>|.
 
@@ -1021,11 +1069,11 @@ CLASS lhc_header IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    "10.HTS CODE / 12.: giá trị user tích chọn ở popup trước khi in
-    LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<lfs_data>).
-      <lfs_data>-HTSCode     = is_param-HTSCode.
-      <lfs_data>-QuartzSlabs = is_param-QuartzSlabs.
-    ENDLOOP.
+    "12. / Bank: giá trị user chọn ở popup trước khi in
+    "10.HTS CODE: FS v9 lấy theo app Khai báo mô tả hàng hóa (gộp theo invoice), không dùng giá trị popup
+    zcl_ce_ci_f01=>fill_print_params( EXPORTING iv_quartzslabs = is_param-QuartzSlabs
+                                                iv_bank        = is_param-Bank
+                                      CHANGING  ct_data        = lt_data ).
 
     "Packing List: bảng chỉ lấy item (bỏ header TAN đã tách batch)
     DATA lt_items TYPE zcl_ce_ci_top=>tt_result.

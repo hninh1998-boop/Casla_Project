@@ -24,8 +24,16 @@ sap.ui.define([
 ) {
     'use strict';
 
-    // Dropdown của mục 10.HTS CODE và 12. trên form (FS v4) - tích được nhiều giá trị
-    var HTS_CODES = ["6810990020", "6810990040", "70200060"];
+    // FS v9: 10.HTS CODE lấy ở backend theo app "Khai báo mô tả hàng hóa" → bỏ dropdown HTS trên popup.
+    // Ngân hàng in trên form (sheet "Ngân hàng"): chọn 1 - key khớp zcl_ce_ci_f01=>get_bank_lines
+    var BANKS = [
+        { key: "BIDV", text: "BIDV" },
+        { key: "VIETTIN", text: "Viettin" },
+        { key: "MB", text: "MB bank" },
+        { key: "VIETCOMBANK", text: "Vietcombank" },
+        { key: "AGRIBANK", text: "Agribank" }
+    ];
+    // Dropdown mục 12. trên form (FS v4) - tích được nhiều giá trị
     var QUARTZ_SLABS = [
         "QUARTZ SLABS",
         "QUARTZ SLABS SAMPLES",
@@ -90,7 +98,7 @@ sap.ui.define([
          *  LẤY SELECTED CONTEXTS - Fiori Elements V4
          * ================================================================ */
         /* ================================================================
-         *  POPUP "THÔNG TIN IN" - tích chọn 10.HTS CODE / 12. trước khi in
+         *  POPUP "THÔNG TIN IN" - chọn Ngân hàng / tích chọn 12. trước khi in
          *  Dùng chung cho Export PDF và Export Excel; giá trị gửi xuống backend qua parameter zabs_ci_param
          * ================================================================ */
         _askPrintParams: function (fnContinue) {
@@ -108,7 +116,13 @@ sap.ui.define([
                         })
                     });
                 };
-                this._htsBox = fnBox(HTS_CODES);
+                this._bankSelect = new Select({
+                    width: "100%",
+                    selectedKey: BANKS[0].key,
+                    items: BANKS.map(function (oBank) {
+                        return new Item({ key: oBank.key, text: oBank.text });
+                    })
+                });
                 this._slabsBox = fnBox(QUARTZ_SLABS);
 
                 this._paramDialog = new Dialog({
@@ -117,8 +131,8 @@ sap.ui.define([
                     content: [
                         new VBox({
                             items: [
-                                new Label({ text: "10. HTS CODE", design: "Bold", labelFor: this._htsBox }),
-                                this._htsBox,
+                                new Label({ text: "Ngân hàng", design: "Bold", required: true, labelFor: this._bankSelect }),
+                                this._bankSelect,
                                 new Label({ text: "12.", design: "Bold", labelFor: this._slabsBox })
                                     .addStyleClass("sapUiSmallMarginTop"),
                                 this._slabsBox
@@ -147,11 +161,19 @@ sap.ui.define([
         },
 
         // Các giá trị đang chọn → chuỗi, nhiều giá trị cách nhau bằng ", "
+        // HTSCode: parameter vẫn có trong zabs_ci_param nhưng backend không dùng nữa (FS v9) → gửi rỗng
         _getPrintParams: function () {
             return {
-                HTSCode: this._htsBox.getSelectedKeys().join(", "),
-                QuartzSlabs: this._slabsBox.getSelectedKeys().join(", ")
+                HTSCode: "",
+                QuartzSlabs: this._slabsBox.getSelectedKeys().join(", "),
+                Bank: this._bankSelect.getSelectedKey()
             };
+        },
+
+        _setPrintParams: function (oOperation, oParams) {
+            oOperation.setParameter("HTSCode", oParams.HTSCode);
+            oOperation.setParameter("QuartzSlabs", oParams.QuartzSlabs);
+            oOperation.setParameter("Bank", oParams.Bank);
         },
 
         _getSelectedContexts: function () {
@@ -342,8 +364,7 @@ sap.ui.define([
                     oContext,
                     { $$groupId: sGroupId }
                 );
-                oOperation.setParameter("HTSCode", oParams.HTSCode);
-                oOperation.setParameter("QuartzSlabs", oParams.QuartzSlabs);
+                that._setPrintParams(oOperation, oParams);
                 return oOperation.execute().then(function () {
                     return oOperation.getBoundContext().getObject();
                 });
@@ -404,8 +425,7 @@ sap.ui.define([
                     oContext,
                     { $$groupId: sGroupId }
                 );
-                oOperation.setParameter("HTSCode", oParams.HTSCode);
-                oOperation.setParameter("QuartzSlabs", oParams.QuartzSlabs);
+                that._setPrintParams(oOperation, oParams);
 
                 var pExecute = oOperation.execute().then(function () {
                     var oResult = oOperation.getBoundContext().getObject();

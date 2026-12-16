@@ -50,8 +50,9 @@ define root custom entity zce_ci
       MBL                 : abap.string;
       HBL                 : abap.string;
       ETA                 : abap.string;
-      HTSCode             : abap.string;
+      HTSCode             : abap.string; // FS v9: HS code theo app Khai báo mô tả hàng hóa
       QuartzSlabs         : abap.string;
+      Bank                : abap.char(20); // FS v9: ngân hàng user chọn ở popup in
 
       // Logic cho tem in - để ở cuối ALV
       AddCI               : abap.string; // Address BP

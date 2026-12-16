@@ -73,13 +73,34 @@ CLASS zcl_ce_ci_f01 DEFINITION
       RETURNING
         VALUE(rt_keys)     TYPE tt_invoice_key.
 
-    "DISCOUNT (ZC03) / CLAIM-CREDIT (ZC01, ZC02) của 1 Pro-forma invoice
+    "DISCOUNT (ZC03) / CLAIM-CREDIT (ZC01, ZC02) / Price Adjustment Credit (ZC05, ZC06 - FS v9) của 1 Pro-forma invoice
     CLASS-METHODS get_adjustments
       IMPORTING
         iv_proformainvoice TYPE vbeln
       EXPORTING
         ev_discount        TYPE zce_ci-Amount
-        ev_claim           TYPE zce_ci-Amount.
+        ev_claim           TYPE zce_ci-Amount
+        ev_price_adj       TYPE zce_ci-Amount.
+
+    "FS v9: tên công ty in ở đầu form và chỗ ký (CI + PL)
+    CONSTANTS gc_company_name TYPE string VALUE `CASABLANCA VIET NAM ONE MEMBER CO., LTD`.
+
+    "FS v9: gán tham số in cho mọi dòng trước khi in / xuất Excel
+    "- 12. (QuartzSlabs), Bank: giá trị user chọn ở popup
+    "- 10.HTS CODE: gộp HS code (app Khai báo mô tả hàng hóa) của các dòng cùng Pro-forma invoice, không lặp, cách nhau ", "
+    CLASS-METHODS fill_print_params
+      IMPORTING
+        iv_quartzslabs TYPE string
+        iv_bank        TYPE zce_ci-Bank
+      CHANGING
+        ct_data        TYPE zcl_ce_ci_top=>tt_result.
+
+    "FS v9 sheet "Ngân hàng": các dòng thông tin thanh toán theo ngân hàng (trống / không khớp → BIDV như form cũ)
+    CLASS-METHODS get_bank_lines
+      IMPORTING
+        iv_bank         TYPE zce_ci-Bank
+      RETURNING
+        VALUE(rt_lines) TYPE string_table.
 
     "SQM (m2) theo I_ProductUnitsOfMeasure - Packing List
     CLASS-METHODS get_sqm
@@ -117,6 +138,13 @@ CLASS zcl_ce_ci_f01 DEFINITION
         iv_number       TYPE i
       RETURNING
         VALUE(rv_words) TYPE string.
+
+    "Khối lượng dạng text của app Quản lý thùng mẫu → số ('10,5' → 10.5); sai dạng số → 0
+    CLASS-METHODS text_to_weight
+      IMPORTING
+        iv_text         TYPE csequence
+      RETURNING
+        VALUE(rv_value) TYPE decfloat34.
 ENDCLASS.
 
 
@@ -232,6 +260,9 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
     SELECT FROM @lt_keys AS a
     LEFT JOIN I_BillingDocument AS b
         ON b~BillingDocument = a~proformainvoice
+    "FS v9: CompanyCode hiệu lực (ủy thác xuất khẩu) để tìm mô tả hàng hóa - cùng quy tắc báo cáo ECUS
+    LEFT JOIN zi_billdoccchieuluc AS c
+        ON c~BillingDocument = a~proformainvoice
     FIELDS
         a~proformainvoice,
         a~item,
@@ -240,7 +271,9 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         b~IncotermsLocation1  AS PortOfLoading,
         b~IncotermsLocation2  AS PortOfDestination,
         b~IncotermsClassification,
-        b~IncotermsTransferLocation
+        b~IncotermsTransferLocation,
+        b~SoldToParty         AS soldtoparty,
+        c~CompanyCodeHieuLuc  AS cc_hieuluc
     INTO TABLE @DATA(lt_bases).
 
     "2.4. Get PO
@@ -295,6 +328,112 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         AND BillingDocumentItem = @lt_keys-item
         AND ConditionType       IN ( 'ZPR0', 'ZPR2' )
     INTO TABLE @DATA(lt_price).
+
+    "2.5b. FS v9 - AZT ID (TH1) / 10.HTS CODE theo app Khai báo mô tả hàng hóa (bảng zrap_desc_goods)
+    "Thứ tự tìm giống báo cáo ECUS (ZC_DescriptionOfGoods_Base), cùng CompanyCode hiệu lực:
+    "  1a. PH + khách hàng + Material    1b. khách hàng + Material (PH trống)
+    "  2a. PH + Material                 2b. Material
+    "  3.  PH + khách hàng (Material trống)   4. PH
+    "  Khách hàng = SoldToParty; PH = ParentNode (I_ProdUnivHierarchyNodeBasic, PH_SALES_6730) hiệu lực
+    "  ngày billing, bỏ số 0 đầu. Material không có PH → bỏ các cấp cần PH (giống join của ECUS)
+    "AZT ID: cấp đầu tiên có Customer Invoice Description; không có → MaterialByCustomer (TH2)
+    "HTS CODE: cấp đầu tiên có HS code; không có → để trống
+    TYPES: BEGIN OF ty_desc,
+             proformainvoice TYPE vbeln,
+             item            TYPE posnr,
+             aztid           TYPE string,
+             hts             TYPE string,
+           END OF ty_desc,
+           BEGIN OF ty_desc_lvl,
+             need_ph TYPE abap_bool,
+             ph      TYPE string,
+             kh      TYPE kunnr,
+             mat     TYPE matnr,
+           END OF ty_desc_lvl.
+    DATA: lt_desc     TYPE SORTED TABLE OF ty_desc WITH UNIQUE KEY proformainvoice item,
+          lt_desc_lvl TYPE STANDARD TABLE OF ty_desc_lvl WITH EMPTY KEY,
+          lr_desc_cc  TYPE RANGE OF bukrs.
+
+    IF lt_material IS NOT INITIAL.
+      SELECT FROM I_ProdUnivHierarchyNodeBasic
+      FIELDS
+          Product,
+          ParentNode,
+          ProdHierarchyValidityStartDate,
+          ProdHierarchyValidityEndDate
+      FOR ALL ENTRIES IN @lt_material
+      WHERE
+          Product               = @lt_material-Material
+          AND ProdUnivHierarchy = 'PH_SALES_6730'
+      INTO TABLE @DATA(lt_desc_ph).
+
+      lr_desc_cc = VALUE #( FOR ls_cc IN lt_bases WHERE ( cc_hieuluc IS NOT INITIAL )
+                            ( sign = 'I' option = 'EQ' low = ls_cc-cc_hieuluc ) ).
+      SORT lr_desc_cc BY low.
+      DELETE ADJACENT DUPLICATES FROM lr_desc_cc COMPARING low.
+
+      IF lr_desc_cc IS NOT INITIAL.
+        SELECT FROM zrap_desc_goods
+        FIELDS
+            company_code,
+            product_hierarchy,
+            ship_to_party,
+            product,
+            customer_description,
+            hs_code
+        WHERE company_code IN @lr_desc_cc
+        INTO TABLE @DATA(lt_desc_cfg).
+      ENDIF.
+
+      LOOP AT lt_material INTO DATA(ls_desc_mat).
+        READ TABLE lt_bases INTO DATA(ls_desc_base) WITH KEY proformainvoice = ls_desc_mat-ProFormaInvoice
+                                                             item            = ls_desc_mat-Item.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+
+        "PH của material hiệu lực ngày billing
+        DATA(lv_desc_ph) = ``.
+        LOOP AT lt_desc_ph INTO DATA(ls_desc_ph) WHERE Product                        =  ls_desc_mat-Material
+                                                   AND ProdHierarchyValidityStartDate <= ls_desc_base-dateci
+                                                   AND ProdHierarchyValidityEndDate   >= ls_desc_base-dateci.
+          lv_desc_ph = condense( CONV string( ls_desc_ph-ParentNode ) ).
+          SHIFT lv_desc_ph LEFT DELETING LEADING '0'.
+          EXIT.
+        ENDLOOP.
+
+        lt_desc_lvl = VALUE #(
+          ( need_ph = abap_true  ph = lv_desc_ph kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) "1a
+          ( need_ph = abap_false ph = ``         kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) "1b
+          ( need_ph = abap_true  ph = lv_desc_ph kh = ``                       mat = ls_desc_mat-Material ) "2a
+          ( need_ph = abap_false ph = ``         kh = ``                       mat = ls_desc_mat-Material ) "2b
+          ( need_ph = abap_true  ph = lv_desc_ph kh = ls_desc_base-soldtoparty mat = `` )                   "3
+          ( need_ph = abap_true  ph = lv_desc_ph kh = ``                       mat = `` ) ).                "4
+
+        DATA(ls_desc) = VALUE ty_desc( proformainvoice = ls_desc_mat-ProFormaInvoice
+                                       item            = ls_desc_mat-Item ).
+        LOOP AT lt_desc_lvl INTO DATA(ls_desc_lvl).
+          IF ls_desc_lvl-need_ph = abap_true AND lv_desc_ph IS INITIAL.
+            CONTINUE.
+          ENDIF.
+          LOOP AT lt_desc_cfg INTO DATA(ls_desc_cfg) WHERE company_code      = ls_desc_base-cc_hieuluc
+                                                       AND product_hierarchy = ls_desc_lvl-ph
+                                                       AND ship_to_party     = ls_desc_lvl-kh
+                                                       AND product           = ls_desc_lvl-mat.
+            IF ls_desc-aztid IS INITIAL AND ls_desc_cfg-customer_description IS NOT INITIAL.
+              ls_desc-aztid = ls_desc_cfg-customer_description.
+            ENDIF.
+            IF ls_desc-hts IS INITIAL AND ls_desc_cfg-hs_code IS NOT INITIAL.
+              ls_desc-hts = ls_desc_cfg-hs_code.
+            ENDIF.
+          ENDLOOP.
+          IF ls_desc-aztid IS NOT INITIAL AND ls_desc-hts IS NOT INITIAL.
+            EXIT.
+          ENDIF.
+        ENDLOOP.
+        INSERT ls_desc INTO TABLE lt_desc.
+      ENDLOOP.
+    ENDIF.
 
     "2.6. Get LOT
     IF lt_material IS NOT INITIAL.
@@ -435,6 +574,12 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
     ENDIF.
 
     "2.6b. Thông tin in user tự điền (nút Cập nhật thông tin in) - ztb_ci_text
+    "(16/12/2026: lọc bằng range số invoice thay cho FOR ALL ENTRIES - cột string không dùng được với FAE, kết quả như cũ)
+    DATA lr_ci_text_inv TYPE RANGE OF vbeln.
+    lr_ci_text_inv = VALUE #( FOR ls_ci_key IN lt_keys ( sign = 'I' option = 'EQ' low = ls_ci_key-proformainvoice ) ).
+    SORT lr_ci_text_inv BY low.
+    DELETE ADJACENT DUPLICATES FROM lr_ci_text_inv COMPARING low.
+
     SELECT FROM zi_ci_text
     FIELDS
         ProFormaInvoice,
@@ -445,9 +590,8 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         ETA,
         VesselName,
         ETD
-    FOR ALL ENTRIES IN @lt_keys
     WHERE
-        ProFormaInvoice = @lt_keys-proformainvoice
+        ProFormaInvoice IN @lr_ci_text_inv
         AND Item        = '000000'         "thông tin cấp header, lưu ở dòng item = 000000
     INTO TABLE @DATA(lt_ci_text).
 
@@ -626,7 +770,17 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
                                                              item            = ls_key-item.
       IF sy-subrc = 0.
         <lfs_result>-Material            = ls_material-material.
-        <lfs_result>-aztid               = ls_material-aztid.
+        "FS v9: AZT ID - TH1 Customer Invoice Description (Khai báo mô tả hàng hóa), TH2 MaterialByCustomer
+        "       HTS CODE - HS code (Khai báo mô tả hàng hóa)
+        READ TABLE lt_desc INTO DATA(ls_desc_res) WITH TABLE KEY proformainvoice = ls_key-proformainvoice
+                                                                 item            = ls_key-item.
+        IF sy-subrc <> 0.
+          CLEAR ls_desc_res.
+        ENDIF.
+        <lfs_result>-aztid               = COND #( WHEN ls_desc_res-aztid IS NOT INITIAL
+                                                   THEN ls_desc_res-aztid
+                                                   ELSE ls_material-aztid ).
+        <lfs_result>-HTSCode             = ls_desc_res-hts.
         <lfs_result>-BillingQuantityUnit = ls_material-BillingQuantityUnit.
         <lfs_result>-Quantity            = ls_material-quantity.
         <lfs_result>-TransactionCurrency = ls_material-TransactionCurrency.
@@ -836,6 +990,54 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         AND BillingItem     = @lt_keys-item
       INTO TABLE @DATA(lt_item_text).
 
+      "FS v9 - N.W / G.W TH2 (ProductGroup khác 320001): app Quản lý thùng mẫu (ztb_custom_hu)
+      "- Dòng thùng mẫu: Delivery = delivery của billing item, Mã hàng = Material, chưa xóa (del_flag trống)
+      "- N.W = cột Net weight (khoi_luong), G.W = cột Gross weight; dạng text → số, sai dạng số thì bỏ qua
+      "- Dòng thùng mẫu có batch → cộng vào dòng Packing List cùng batch
+      "  Dòng thùng mẫu không có batch → cộng vào dòng Packing List đầu tiên của delivery + material
+      "  (1 billing item tách nhiều batch thì không cộng lặp)
+      "- Giá trị user điền tay (ztb_ci_item, khác 0) vẫn được ưu tiên → không mất dữ liệu đã nhập
+      TYPES: BEGIN OF ty_hu_sum,
+               delivery TYPE vbeln_vl,
+               material TYPE matnr,
+               batch    TYPE charg_d,
+               nw       TYPE decfloat34,
+               gw       TYPE decfloat34,
+             END OF ty_hu_sum,
+             BEGIN OF ty_hu_used,
+               delivery TYPE vbeln_vl,
+               material TYPE matnr,
+             END OF ty_hu_used.
+      DATA: lt_hu_sum  TYPE SORTED TABLE OF ty_hu_sum WITH UNIQUE KEY delivery material batch,
+            lt_hu_used TYPE SORTED TABLE OF ty_hu_used WITH UNIQUE KEY delivery material,
+            lr_hu_dlv  TYPE RANGE OF vbeln_vl,
+            lv_hu_nw   TYPE decfloat34,
+            lv_hu_gw   TYPE decfloat34.
+
+      lr_hu_dlv = VALUE #( FOR ls_hu_mat IN lt_material WHERE ( ReferenceSDDocument IS NOT INITIAL )
+                           ( sign = 'I' option = 'EQ' low = ls_hu_mat-ReferenceSDDocument ) ).
+      SORT lr_hu_dlv BY low.
+      DELETE ADJACENT DUPLICATES FROM lr_hu_dlv COMPARING low.
+
+      IF lr_hu_dlv IS NOT INITIAL.
+        SELECT FROM ztb_custom_hu
+        FIELDS delivery, material, batch, khoi_luong, gross_weight
+        WHERE delivery IN @lr_hu_dlv
+          AND del_flag = ''
+        INTO TABLE @DATA(lt_hu).
+
+        LOOP AT lt_hu INTO DATA(ls_hu).
+          READ TABLE lt_hu_sum ASSIGNING FIELD-SYMBOL(<lfs_hu_sum>)
+               WITH TABLE KEY delivery = ls_hu-delivery material = ls_hu-material batch = ls_hu-batch.
+          IF sy-subrc <> 0.
+            INSERT VALUE #( delivery = ls_hu-delivery material = ls_hu-material batch = ls_hu-batch )
+                   INTO TABLE lt_hu_sum ASSIGNING <lfs_hu_sum>.
+          ENDIF.
+          <lfs_hu_sum>-nw += text_to_weight( ls_hu-khoi_luong ).
+          <lfs_hu_sum>-gw += text_to_weight( ls_hu-gross_weight ).
+        ENDLOOP.
+      ENDIF.
+
       DATA(lt_pl_dlv) = lt_batch.
       DELETE lt_pl_dlv WHERE delivery IS INITIAL.
       SORT lt_pl_dlv BY delivery.
@@ -908,14 +1110,40 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
               ls_pl_row-GrossWeight = lv_nw + COND decfloat34( WHEN sy-subrc = 0 THEN ls_ptdh-trong_luong ).
             ENDIF.
 
-          "TH2 (ProductGroup khác 320001): lấy giá trị user điền tay trên màn hình chi tiết
+          "TH2 (ProductGroup khác 320001): giá trị user điền tay trên màn hình chi tiết,
+          "chưa điền (hoặc = 0) → lấy theo app Quản lý thùng mẫu (FS v9)
           ELSE.
             READ TABLE lt_item_text INTO DATA(ls_item_text) WITH KEY ProFormaInvoice = ls_res-ProFormaInvoice
                                                                      BillingItem     = ls_res-Item
                                                                      Batch           = ls_pl_batch-batch.
-            IF sy-subrc = 0.
+            IF sy-subrc = 0 AND ( ls_item_text-NetWeight IS NOT INITIAL OR ls_item_text-GrossWeight IS NOT INITIAL ).
               ls_pl_row-NetWeight   = ls_item_text-NetWeight.
               ls_pl_row-GrossWeight = ls_item_text-GrossWeight.
+            ELSE.
+              CLEAR: lv_hu_nw, lv_hu_gw.
+              "Dòng thùng mẫu cùng batch
+              IF ls_pl_batch-batch IS NOT INITIAL.
+                READ TABLE lt_hu_sum INTO DATA(ls_hu_sum) WITH TABLE KEY delivery = ls_pl_batch-delivery
+                                                                         material = ls_pl_batch-material
+                                                                         batch    = ls_pl_batch-batch.
+                IF sy-subrc = 0.
+                  lv_hu_nw = ls_hu_sum-nw.
+                  lv_hu_gw = ls_hu_sum-gw.
+                ENDIF.
+              ENDIF.
+              "Dòng thùng mẫu không batch: chỉ cộng vào dòng đầu tiên của delivery + material
+              IF NOT line_exists( lt_hu_used[ delivery = ls_pl_batch-delivery material = ls_pl_batch-material ] ).
+                INSERT VALUE #( delivery = ls_pl_batch-delivery material = ls_pl_batch-material ) INTO TABLE lt_hu_used.
+                READ TABLE lt_hu_sum INTO ls_hu_sum WITH TABLE KEY delivery = ls_pl_batch-delivery
+                                                                   material = ls_pl_batch-material
+                                                                   batch    = ''.
+                IF sy-subrc = 0.
+                  lv_hu_nw += ls_hu_sum-nw.
+                  lv_hu_gw += ls_hu_sum-gw.
+                ENDIF.
+              ENDIF.
+              ls_pl_row-NetWeight   = lv_hu_nw.
+              ls_pl_row-GrossWeight = lv_hu_gw.
             ENDIF.
           ENDIF.
 
@@ -930,10 +1158,32 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
           READ TABLE lt_item_text INTO ls_item_text WITH KEY ProFormaInvoice = ls_res-ProFormaInvoice
                                                              BillingItem     = ls_res-Item
                                                              Batch           = ''.
-          "Không có batch thì không tính được N.W tự động → chỉ có giá trị điền tay (TH2)
-          IF sy-subrc = 0 AND NOT line_exists( lt_prod_grp[ Product = ls_res-Material ProductGroup = '320001' ] ).
-            ls_pl_row-NetWeight   = ls_item_text-NetWeight.
-            ls_pl_row-GrossWeight = ls_item_text-GrossWeight.
+          DATA(lv_manual_found) = xsdbool( sy-subrc = 0 ).
+          "Không có batch thì không tính được N.W tự động (TH1) → chỉ TH2: điền tay, chưa điền thì theo thùng mẫu
+          IF NOT line_exists( lt_prod_grp[ Product = ls_res-Material ProductGroup = '320001' ] ).
+            IF lv_manual_found = abap_true
+               AND ( ls_item_text-NetWeight IS NOT INITIAL OR ls_item_text-GrossWeight IS NOT INITIAL ).
+              ls_pl_row-NetWeight   = ls_item_text-NetWeight.
+              ls_pl_row-GrossWeight = ls_item_text-GrossWeight.
+            ELSE.
+              "Thùng mẫu của delivery + material (mọi batch), chỉ cộng 1 lần cho mỗi delivery + material
+              READ TABLE lt_material INTO DATA(ls_hu_res_mat) WITH KEY proformainvoice = ls_res-ProFormaInvoice
+                                                                       item            = ls_res-Item.
+              IF sy-subrc = 0 AND ls_hu_res_mat-ReferenceSDDocument IS NOT INITIAL
+                 AND NOT line_exists( lt_hu_used[ delivery = ls_hu_res_mat-ReferenceSDDocument
+                                                  material = ls_res-Material ] ).
+                INSERT VALUE #( delivery = ls_hu_res_mat-ReferenceSDDocument material = ls_res-Material )
+                       INTO TABLE lt_hu_used.
+                CLEAR: lv_hu_nw, lv_hu_gw.
+                LOOP AT lt_hu_sum INTO ls_hu_sum WHERE delivery = ls_hu_res_mat-ReferenceSDDocument
+                                                   AND material = ls_res-Material.
+                  lv_hu_nw += ls_hu_sum-nw.
+                  lv_hu_gw += ls_hu_sum-gw.
+                ENDLOOP.
+                ls_pl_row-NetWeight   = lv_hu_nw.
+                ls_pl_row-GrossWeight = lv_hu_gw.
+              ENDIF.
+            ENDIF.
           ENDIF.
           APPEND ls_pl_row TO lt_pl_rows.
         ENDIF.
@@ -1024,6 +1274,7 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
       rv_data = ls_longtext-LongText.
     ENDIF.
   ENDMETHOD.
+
 
   METHOD amount_to_words.
     "VD: 1234.50 USD => ONE THOUSAND TWO HUNDRED THIRTY-FOUR DOLLARS AND FIFTY CENTS
@@ -1121,6 +1372,7 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
                        ELSE |{ rv_words } { lv_rest_words }| ).
   ENDMETHOD.
 
+
   METHOD get_adjustments.
     CLEAR: ev_discount, ev_claim.
 
@@ -1139,6 +1391,94 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         AND ConditionType   IN ( 'ZC01', 'ZC02' )
       INTO @DATA(lv_claim).
     ev_claim = lv_claim.
+
+    "FS v9: Price Adjustment Credit - ZC05, ZC06
+    SELECT SUM( ConditionAmount )
+      FROM I_BillingDocumentItemPrcgElmnt
+      WHERE BillingDocument = @iv_proformainvoice
+        AND ConditionType   IN ( 'ZC05', 'ZC06' )
+      INTO @DATA(lv_price_adj).
+    ev_price_adj = lv_price_adj.
+  ENDMETHOD.
+
+
+  METHOD fill_print_params.
+    TYPES: BEGIN OF ty_hts,
+             proformainvoice TYPE vbeln,
+             text            TYPE string,
+           END OF ty_hts.
+    DATA: lt_hts       TYPE SORTED TABLE OF ty_hts WITH UNIQUE KEY proformainvoice,
+          lt_hts_codes TYPE string_table.
+
+    "10.HTS CODE: mỗi Pro-forma invoice gộp HS code của các dòng, không lặp, theo thứ tự dòng
+    LOOP AT ct_data INTO DATA(ls_data) GROUP BY ls_data-ProFormaInvoice INTO DATA(lv_invoice).
+      CLEAR lt_hts_codes.
+      LOOP AT GROUP lv_invoice INTO DATA(ls_member).
+        DATA(lv_code) = condense( ls_member-HTSCode ).
+        IF lv_code IS NOT INITIAL AND NOT line_exists( lt_hts_codes[ table_line = lv_code ] ).
+          APPEND lv_code TO lt_hts_codes.
+        ENDIF.
+      ENDLOOP.
+      INSERT VALUE #( proformainvoice = lv_invoice
+                      text            = concat_lines_of( table = lt_hts_codes sep = `, ` ) ) INTO TABLE lt_hts.
+    ENDLOOP.
+
+    LOOP AT ct_data ASSIGNING FIELD-SYMBOL(<lfs_data>).
+      <lfs_data>-HTSCode     = VALUE #( lt_hts[ proformainvoice = <lfs_data>-ProFormaInvoice ]-text OPTIONAL ).
+      <lfs_data>-QuartzSlabs = iv_quartzslabs.
+      <lfs_data>-Bank        = iv_bank.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD get_bank_lines.
+    "Beneficiary / Address giống nhau cho mọi ngân hàng (FS v9 sheet Ngân hàng)
+    rt_lines = VALUE #( ( `Beneficiary Name: Casablanca Vietnam Joint Stock Company` )
+                        ( `Address: Lot CN-03 Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam` ) ).
+
+    DATA(lv_bank) = to_upper( condense( CONV string( iv_bank ) ) ).
+    CASE lv_bank.
+      WHEN 'VIETTIN' OR 'VIETTINBANK' OR 'VIETINBANK'.
+        rt_lines = VALUE #( BASE rt_lines
+          ( `Advising Bank: Vietnam Joint Stock Commercial Bank for Industry and Trade - Nam Thang Long Branch, Hanoi` )
+          ( `Bank's Address: No. 117A Hoang Quoc Viet Street, Cau Giay District, Hanoi, Vietnam` )
+          ( `SWIFT Code: ICBVVNVX140` )
+          ( `Account number: 112002632523` ) ).
+      WHEN 'MB' OR 'MB BANK' OR 'MBBANK'.
+        rt_lines = VALUE #( BASE rt_lines
+          ( `Advising Bank: Military Commercial Joint Stock Bank-Tran Duy Hung Branch` )
+          ( `Bank's Address: 1st Floor, 17T2 Building, Hoang Dao Thuy Street, Yen Hoa Ward, Hanoi City, Viet Nam` )
+          ( `SWIFT Code: MSCBVNVX` )
+          ( `Account number: 0051103229999` ) ).
+      WHEN 'VIETCOMBANK'.
+        rt_lines = VALUE #( BASE rt_lines
+          ( `Advising Bank: Joint Stock Commercial Bank for Foreign Trade of Vietnam - Ha Nam Branch` )
+          ( `Bank's Address: Le Hoan Road, Phu Ly Ward, Ninh Binh Province, Vietnam` )
+          ( `SWIFT Code: BFTVVNVX090` )
+          ( `Account number: 0901370286868` ) ).
+      WHEN 'AGRIBANK'.
+        rt_lines = VALUE #( BASE rt_lines
+          ( `Advising Bank: Vietnam Bank for Agriculture and Rural Development (Agribank) - Ha Nam Branch` )
+          ( `Bank's Address: No. 52 Tran Phu Street, Phu Ly Ward, Ninh Binh Province, Vietnam` )
+          ( `SWIFT Code: VBAAVNVX351` )
+          ( `Account number: 2900201013890` ) ).
+      WHEN OTHERS. "BIDV (mặc định)
+        rt_lines = VALUE #( BASE rt_lines
+          ( `Advising Bank: Joint Stock Commercial Bank for Investment and development of Vietnam, Hoang Mai Hanoi branch` )
+          ( `Bank's Address: 1st and 2nd Floor, CT4 Ecogreen City Building, `
+         && `South West Kim Giang I Urban Area, Thanh Liet Ward, Hanoi City, Vietnam` )
+          ( `SWIFT Code: BIDVVNVX` )
+          ( `Account number: 1290000056` ) ).
+    ENDCASE.
+  ENDMETHOD.
+
+
+  METHOD text_to_weight.
+    "Bỏ khoảng trắng, ',' → '.'; chỉ nhận dạng số tối đa 9 số nguyên + 3 số lẻ (giống ZI_EcusThungMauLine)
+    DATA(lv_text) = replace( val = condense( val = CONV string( iv_text ) to = `` ) sub = `,` with = `.` occ = 0 ).
+    IF lv_text IS NOT INITIAL AND matches( val = lv_text pcre = `^[0-9]{1,9}([.][0-9]{1,3})?$` ).
+      rv_value = CONV decfloat34( lv_text ).
+    ENDIF.
   ENDMETHOD.
 
 

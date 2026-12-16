@@ -191,7 +191,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                   </ui>
                   <value>
                      <exData contentType="text/html" xliff:rid="F0014248-B19E-4402-8E7D-782F28EACF13">
-                        <body xmlns="http://www.w3.org/1999/xhtml" xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><p style="font-weight:bold;letter-spacing:0in">CASABLANCA VIETNAM JSC</p><p style="letter-spacing:0in">Factory: Lot CN-03, Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam</p><p style="letter-spacing:0in">Head office: Casla Tower, 78 Duy Tan Street, Cau Giay Ward, Hanoi, Vietnam</p><p style="letter-spacing:0in">Tel: +84 24.3634.0377 * Fax: +84 24.3634.0257</p></body>
+                        <body xmlns="http://www.w3.org/1999/xhtml" xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><p style="font-weight:bold;letter-spacing:0in">CASABLANCA VIET NAM ONE MEMBER CO., LTD</p><p style="letter-spacing:0in">Factory: Lot CN-03, Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam</p><p style="letter-spacing:0in">Head office: Casla Tower, 78 Duy Tan Street, Cau Giay Ward, Hanoi, Vietnam</p><p style="letter-spacing:0in">Tel: +84 24.3634.0377 * Fax: +84 24.3634.0257</p></body>
                      </exData>
                   </value>
                   <font typeface="Times New Roman" baselineShift="0pt"/>
@@ -697,7 +697,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                               </border>
                            </field>
                            <?templateDesigner expand 1?></subform>
-<subform layout="row" name="Row4">
+<subform layout="row" name="RowDisc">
                            <assist role="TR"/>
                            <draw h="10mm" colSpan="2" name="Cell1">
                               <ui>
@@ -772,8 +772,10 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <?templateDesigner expand 1?></subform>
-<subform layout="row" name="Row5">
+                           <?templateDesigner expand 1?>
+                           <occur min="0" max="1"/>
+                        </subform>
+<subform layout="row" name="RowClaim">
                            <assist role="TR"/>
                            <draw h="10mm" colSpan="2" name="Cell1">
                               <ui>
@@ -848,7 +850,87 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <?templateDesigner expand 1?></subform>
+                           <?templateDesigner expand 1?>
+                           <occur min="0" max="1"/>
+                        </subform>
+<subform layout="row" name="RowAdj">
+                           <assist role="TR"/>
+                           <draw h="10mm" colSpan="2" name="Cell1">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                              <value>
+                                 <text xliff:rid="E71EC87B-0D3A-4E7A-AFAA-79487A2CB58A">Price Adjustment Credit</text>
+                              </value>
+                           </draw>
+                           <draw h="10mm" name="Cell2">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell3">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <draw h="10mm" w="1in" name="Cell4">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell5">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <?templateDesigner expand 1?>
+                           <occur min="0" max="1"/>
+                        </subform>
 <subform layout="row" name="Row6">
                            <assist role="TR"/>
                            <draw h="10mm" colSpan="2" name="Cell1">
@@ -1429,23 +1511,20 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                <subform layout="row" name="Row5">
                   <assist role="TR"/>
                   <subform layout="tb" name="Sub4.3">
-                     <draw name="Text1" w="190.5mm" minH="31.75mm">
+                     <field name="DataBank" w="190.5mm" minH="31.75mm">
                         <ui>
-                           <textEdit>
+                           <textEdit multiLine="1">
                               <margin/>
                            </textEdit>
                         </ui>
                         <font typeface="Times New Roman" size="9pt" baselineShift="0pt"/>
-                        <para vAlign="middle" spaceAbove="0pt" spaceBelow="0pt" textIndent="0pt" marginLeft="0pt" marginRight="0pt"/>
-                        <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
-                        <value>
-                           <text xliff:rid="A94BFC18-A855-4214-8835-B992956C9CA4">	Beneficiary Name: Casablanca Vietnam Joint Stock Company 	Address: Lot CN-03 Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam 	Advising Bank: Joint Stock Commercial Bank for Investment and development of Vietnam, Hoang Mai Hanoi branch 	Bank's Address: 1st and 2nd Floor, CT4 Ecogreen City Building,  	South West Kim Giang I, Urban Area, Tan Trieu - Commune, Thanh Tri District, Hanoi City, Vietnam 	SWIFT Code: BIDVVNVX 	Account number: 1290000056</text>
-                        </value>
+                        <para vAlign="middle" spaceAbove="0pt" spaceBelow="0pt" textIndent="0pt" marginLeft="12.7mm" marginRight="0pt"/>
+                        <margin topInset="1mm" bottomInset="1mm" leftInset="0.5mm" rightInset="0.5mm"/>
                         <border>
                            <edge/>
                            <corner thickness="0.175mm"/>
                         </border>
-                     </draw>
+                     </field>
                      <para vAlign="middle" hAlign="center"/>
                      <?templateDesigner expand 1?></subform>
                   <?templateDesigner expand 0?></subform>
@@ -1485,7 +1564,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                               <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
                               <para hAlign="center" spaceAbove="0.2pt" vAlign="middle"/>
                               <value>
-                                 <text xliff:rid="3FB9AAD6-09FD-4145-B796-5ABF31C09568">CASABLANCA VIET NAM JSC</text>
+                                 <text xliff:rid="3FB9AAD6-09FD-4145-B796-5ABF31C09568">CASABLANCA VIET NAM ONE MEMBER CO., LTD</text>
                               </value>
                            </draw>
                            <border>

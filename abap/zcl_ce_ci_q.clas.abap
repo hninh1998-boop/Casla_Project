@@ -24,7 +24,7 @@ ENDCLASS.
 
 
 
-CLASS zcl_ce_ci_q IMPLEMENTATION.
+CLASS ZCL_CE_CI_Q IMPLEMENTATION.
 
 
   METHOD if_rap_query_provider~select.

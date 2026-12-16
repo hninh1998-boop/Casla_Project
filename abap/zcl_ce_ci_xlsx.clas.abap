@@ -39,7 +39,7 @@ CLASS zcl_ce_ci_xlsx DEFINITION
 
     " Index trong <cellXfs> của styles.xml
     CONSTANTS: BEGIN OF gc_style,
-                 co_title    TYPE i VALUE 1,  " CASABLANCA VIETNAM JSC
+                 co_title    TYPE i VALUE 1,  " Tên công ty (zcl_ce_ci_f01=>gc_company_name)
                  co_sub      TYPE i VALUE 2,  " Factory / Head office / Tel
                  doc_title   TYPE i VALUE 3,  " COMMERCIAL INVOICE / PACKING LIST
                  text        TYPE i VALUE 4,
@@ -61,7 +61,7 @@ CLASS zcl_ce_ci_xlsx DEFINITION
                  box_bl      TYPE i VALUE 20,
                  box_b       TYPE i VALUE 21,
                  box_br      TYPE i VALUE 22,
-                 sign        TYPE i VALUE 23, " CASABLANCA VIET NAM JSC
+                 sign        TYPE i VALUE 23, " Chữ ký: tên công ty
                  tbl_sqm     TYPE i VALUE 24, " SQM 0.00
                  tot_sqm     TYPE i VALUE 25,
                END OF gc_style.
@@ -97,6 +97,15 @@ CLASS zcl_ce_ci_xlsx DEFINITION
                 iv_last_col   TYPE string
       CHANGING  cv_row        TYPE i
                 ct_merge      TYPE tt_string
+      RETURNING VALUE(rv_xml) TYPE string.
+
+    " FS v9: khung thông tin ngân hàng theo ngân hàng user chọn (sheet Ngân hàng)
+    " iv_mid_cols: các cột giữa cột B và cột cuối - CI `CDEF`, PL `CDEFGHIJ`
+    CLASS-METHODS bank_rows
+      IMPORTING iv_bank       TYPE zce_ci-Bank
+                iv_mid_cols   TYPE string
+                iv_last_col   TYPE string
+      CHANGING  cv_row        TYPE i
       RETURNING VALUE(rv_xml) TYPE string.
 
     CLASS-METHODS worksheet_xml
@@ -169,7 +178,7 @@ ENDCLASS.
 
 
 
-CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
+CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
 
 
   METHOD build_ci.
@@ -293,12 +302,13 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
       lv_total_amount += ls_item-Amount.
     ENDLOOP.
 
-    " ── SUB TOTAL / DISCOUNT / CLAIM-CREDIT / TOTAL ─────────
-    " TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT
+    " ── SUB TOTAL / DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit / TOTAL ─
+    " TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT + Price Adjustment Credit
     zcl_ce_ci_f01=>get_adjustments( EXPORTING iv_proformainvoice = ls_head-ProFormaInvoice
                                     IMPORTING ev_discount        = DATA(lv_discount)
-                                              ev_claim           = DATA(lv_claim) ).
-    DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim ).
+                                              ev_claim           = DATA(lv_claim)
+                                              ev_price_adj       = DATA(lv_price_adj) ).
+    DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj ).
 
     TYPES: BEGIN OF ty_total,
              label  TYPE string,
@@ -306,10 +316,18 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
              amount TYPE zce_ci-Amount,
            END OF ty_total.
     DATA lt_total TYPE STANDARD TABLE OF ty_total WITH EMPTY KEY.
-    lt_total = VALUE #( ( label = `SUB TOTAL`                     qty = abap_true amount = lv_total_amount )
-                        ( label = `DISCOUNT (as for free sample)`                 amount = lv_discount )
-                        ( label = `CLAIM/CREDIT`                                  amount = lv_claim )
-                        ( label = `TOTAL`                         qty = abap_true amount = lv_grand_total ) ).
+    lt_total = VALUE #( ( label = `SUB TOTAL`                     qty = abap_true amount = lv_total_amount ) ).
+    " FS v9: DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit = 0 → không hiển thị dòng
+    IF lv_discount IS NOT INITIAL.
+      APPEND VALUE #( label = `DISCOUNT (as for free sample)` amount = lv_discount ) TO lt_total.
+    ENDIF.
+    IF lv_claim IS NOT INITIAL.
+      APPEND VALUE #( label = `CLAIM/CREDIT` amount = lv_claim ) TO lt_total.
+    ENDIF.
+    IF lv_price_adj IS NOT INITIAL.
+      APPEND VALUE #( label = `Price Adjustment Credit` amount = lv_price_adj ) TO lt_total.
+    ENDIF.
+    APPEND VALUE #( label = `TOTAL` qty = abap_true amount = lv_grand_total ) TO lt_total.
 
     LOOP AT lt_total INTO DATA(ls_total).
       lv_row += 1.
@@ -346,49 +364,18 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
                                       CHANGING  cv_row      = lv_row
                                                 ct_merge    = lt_merge ).
 
-    " ── Khung thông tin ngân hàng ───────────────────────────
-    DATA(lt_bank) = VALUE tt_string(
-      ( `Beneficiary Name: Casablanca Vietnam Joint Stock Company` )
-      ( `Address: Lot CN-03 Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam` )
-      ( `Advising Bank: Joint Stock Commercial Bank for Investment and development of Vietnam, Hoang Mai Hanoi branch` )
-      ( `Bank's Address: 1st and 2nd Floor, CT4 Ecogreen City Building, `
-     && `South West Kim Giang I Urban Area, Thanh Liet Ward, Hanoi City, Vietnam` )
-      ( `SWIFT Code: BIDVVNVX` )
-      ( `Account number: 1290000056` ) ).
-
-    lv_row += 1.
-    LOOP AT lt_bank INTO DATA(lv_bank).
-      DATA(lv_index) = sy-tabix.
-      lv_row += 1.
-
-      IF lv_index = 1.
-        DATA(lv_cells) =
-             text_cell(   iv_col = `A` iv_row = lv_row iv_style = gc_style-box_tl )
-          && text_cell(   iv_col = `B` iv_row = lv_row iv_style = gc_style-box_t iv_value = lv_bank )
-          && empty_cells( iv_cols = `CDEF` iv_row = lv_row iv_style = gc_style-box_t )
-          && text_cell(   iv_col = `G` iv_row = lv_row iv_style = gc_style-box_tr ).
-      ELSEIF lv_index = lines( lt_bank ).
-        lv_cells =
-             text_cell(   iv_col = `A` iv_row = lv_row iv_style = gc_style-box_bl )
-          && text_cell(   iv_col = `B` iv_row = lv_row iv_style = gc_style-box_b iv_value = lv_bank )
-          && empty_cells( iv_cols = `CDEF` iv_row = lv_row iv_style = gc_style-box_b )
-          && text_cell(   iv_col = `G` iv_row = lv_row iv_style = gc_style-box_br ).
-      ELSE.
-        lv_cells =
-             text_cell( iv_col = `A` iv_row = lv_row iv_style = gc_style-box_l )
-          && text_cell( iv_col = `B` iv_row = lv_row iv_style = gc_style-text iv_value = lv_bank )
-          && text_cell( iv_col = `G` iv_row = lv_row iv_style = gc_style-box_r ).
-      ENDIF.
-
-      lv_rows = lv_rows && row( iv_row = lv_row iv_height = `21.75` iv_cells = lv_cells ).
-    ENDLOOP.
+    " ── Khung thông tin ngân hàng (FS v9: theo ngân hàng user chọn) ─
+    lv_rows = lv_rows && bank_rows( EXPORTING iv_bank     = ls_head-Bank
+                                              iv_mid_cols = `CDEF`
+                                              iv_last_col = `G`
+                                    CHANGING  cv_row      = lv_row ).
 
     " ── Chữ ký ──────────────────────────────────────────────
     lv_row += 1.
     lv_rows = lv_rows
       && row( iv_row = lv_row iv_height = `21` iv_cells =
               text_cell( iv_col = `E` iv_row = lv_row iv_style = gc_style-sign
-                         iv_value = `CASABLANCA VIET NAM JSC` ) ).
+                         iv_value = zcl_ce_ci_f01=>gc_company_name ) ).
     APPEND |E{ lv_row }:G{ lv_row }| TO lt_merge.
 
     rv_xml = worksheet_xml(
@@ -529,12 +516,18 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
                                       CHANGING  cv_row      = lv_row
                                                 ct_merge    = lt_merge ).
 
+    " ── Khung thông tin ngân hàng (FS v9: thêm vào PL, theo ngân hàng user chọn) ─
+    lv_rows = lv_rows && bank_rows( EXPORTING iv_bank     = ls_head-Bank
+                                              iv_mid_cols = `CDEFGHIJ`
+                                              iv_last_col = `K`
+                                    CHANGING  cv_row      = lv_row ).
+
     " ── Chữ ký ──────────────────────────────────────────────
     lv_row += 1.
     lv_rows = lv_rows
       && row( iv_row = lv_row iv_height = `20.1` iv_cells =
               text_cell( iv_col = `F` iv_row = lv_row iv_style = gc_style-sign
-                         iv_value = `CASABLANCA VIET NAM JSC` ) ).
+                         iv_value = zcl_ce_ci_f01=>gc_company_name ) ).
     APPEND |F{ lv_row }:K{ lv_row }| TO lt_merge.
 
     rv_xml = worksheet_xml(
@@ -569,7 +562,7 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
     rv_xml =
          row( iv_row = 1 iv_height = `20.25` iv_cells =
               text_cell( iv_col = `C` iv_row = 1 iv_style = gc_style-co_title
-                         iv_value = `CASABLANCA VIETNAM JSC` ) )
+                         iv_value = zcl_ce_ci_f01=>gc_company_name ) )
       && row( iv_row = 2 iv_height = `20.25` iv_cells =
               text_cell( iv_col = `C` iv_row = 2 iv_style = gc_style-co_sub
                          iv_value = `Factory: Lot CN-03, Chau Son Industrial Zone, Chau Son Ward, `
@@ -604,7 +597,7 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
 
     IF ls_head-DateCI IS NOT INITIAL.
       " Excel lưu ngày dưới dạng số ngày tính từ 30/12/1899
-      DATA(lv_serial) = CONV i( ls_head-DateCI - gc_excel_epoch ).
+      DATA(lv_serial) = ls_head-DateCI - gc_excel_epoch. " d - d → kiểu i
       lv_cells = lv_cells && number_cell( iv_col = iv_value_col iv_row = 9 iv_style = iv_date_style
                                           iv_value = CONV #( lv_serial ) ).
     ENDIF.
@@ -682,6 +675,42 @@ CLASS zcl_ce_ci_xlsx IMPLEMENTATION.
                 text_cell( iv_col = `A` iv_row = cv_row iv_style = gc_style-text_wrap iv_value = lv_text_12 ) ).
       APPEND |A{ cv_row }:{ iv_last_col }{ cv_row }| TO ct_merge.
     ENDIF.
+
+  ENDMETHOD.
+
+
+  METHOD bank_rows.
+
+    DATA lv_cells TYPE string.
+
+    DATA(lt_bank) = zcl_ce_ci_f01=>get_bank_lines( iv_bank ).
+
+    cv_row += 1. " 1 dòng trống trước khung
+    LOOP AT lt_bank INTO DATA(lv_bank).
+      DATA(lv_index) = sy-tabix.
+      cv_row += 1.
+
+      IF lv_index = 1.
+        lv_cells =
+             text_cell(   iv_col = `A` iv_row = cv_row iv_style = gc_style-box_tl )
+          && text_cell(   iv_col = `B` iv_row = cv_row iv_style = gc_style-box_t iv_value = lv_bank )
+          && empty_cells( iv_cols = iv_mid_cols iv_row = cv_row iv_style = gc_style-box_t )
+          && text_cell(   iv_col = iv_last_col iv_row = cv_row iv_style = gc_style-box_tr ).
+      ELSEIF lv_index = lines( lt_bank ).
+        lv_cells =
+             text_cell(   iv_col = `A` iv_row = cv_row iv_style = gc_style-box_bl )
+          && text_cell(   iv_col = `B` iv_row = cv_row iv_style = gc_style-box_b iv_value = lv_bank )
+          && empty_cells( iv_cols = iv_mid_cols iv_row = cv_row iv_style = gc_style-box_b )
+          && text_cell(   iv_col = iv_last_col iv_row = cv_row iv_style = gc_style-box_br ).
+      ELSE.
+        lv_cells =
+             text_cell( iv_col = `A` iv_row = cv_row iv_style = gc_style-box_l )
+          && text_cell( iv_col = `B` iv_row = cv_row iv_style = gc_style-text iv_value = lv_bank )
+          && text_cell( iv_col = iv_last_col iv_row = cv_row iv_style = gc_style-box_r ).
+      ENDIF.
+
+      rv_xml = rv_xml && row( iv_row = cv_row iv_height = `21.75` iv_cells = lv_cells ).
+    ENDLOOP.
 
   ENDMETHOD.
 
