@@ -1533,7 +1533,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                   <subform layout="tb" name="Sub4.4">
                      <para vAlign="middle" hAlign="center"/>
                      <?templateDesigner expand 1?>
-                     <subform name="Table4" layout="table" columnWidths="127mm 63.5mm">
+                     <subform name="Table4" layout="table" columnWidths="105mm 85.5mm">
                         <border>
                            <edge presence="hidden"/>
                            <corner presence="hidden"/>

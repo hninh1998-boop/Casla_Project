@@ -85,6 +85,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Đổi tên công ty.
 - Thêm field `DataBank` ở Table1/Row5/Sub4.3 cho CI và PL.
 - Bảng tổng của CI: `RowDisc`, `RowClaim`, `RowAdj` là các dòng tùy chọn (`occur min=0 max=1`).
+- Ô chữ ký (Table4) của CI và PL: `columnWidths` 127mm 63.5mm → 105mm 85.5mm để tên công ty mới in trên 1 dòng.
 - Đã upload lên client 100 (`zci_pdf`, `zpl_pdf`). Template là dữ liệu từng client: hệ thống khác phải upload lại qua app Template PDF.
 
 **FE (`webapp/ext/controller/PDF.controller.js`)**
@@ -98,4 +99,3 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Chưa test được Price Adjustment: client 100 chưa có dữ liệu ZC05/ZC06.
 
 **Còn mở**
-- Trên CI, tên công ty ở dòng ký tên vẫn xuống 2 dòng (Table4 cột 2 = 63.5mm). PL đã sửa 16/12: Table4 `columnWidths` 127mm 63.5mm → 105mm 85.5mm, in 1 dòng.
