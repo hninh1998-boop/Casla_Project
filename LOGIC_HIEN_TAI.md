@@ -98,4 +98,4 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Chưa test được Price Adjustment: client 100 chưa có dữ liệu ZC05/ZC06.
 
 **Còn mở**
-- Trên PL, tên công ty ở dòng ký tên xuống 2 dòng vì ô hẹp.
+- Trên CI, tên công ty ở dòng ký tên vẫn xuống 2 dòng (Table4 cột 2 = 63.5mm). PL đã sửa 16/12: Table4 `columnWidths` 127mm 63.5mm → 105mm 85.5mm, in 1 dòng.
