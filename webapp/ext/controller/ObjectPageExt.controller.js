@@ -9,23 +9,28 @@ sap.ui.define([
     "sap/m/Text",
     "sap/m/Label",
     "sap/m/Input",
+    "sap/m/TextArea",
     "sap/m/Select",
     "sap/m/CheckBox",
     "sap/ui/core/Item",
     "sap/base/Log",
     "zcoov4/ext/controller/RemarkEditor"
 ], function (
-    ControllerExtension, MessageToast, MessageBox, BusyDialog, Dialog, VBox, Button, Text, Label, Input, Select,
-    CheckBox, Item, Log, RemarkEditor
+    ControllerExtension, MessageToast, MessageBox, BusyDialog, Dialog, VBox, Button, Text, Label, Input, TextArea,
+    Select, CheckBox, Item, Log, RemarkEditor
 ) {
     "use strict";
 
     // Fiori Elements V4 chỉ tự hiện Edit / Save khi entity có draft hoặc sticky session.
     // Custom entity CO không có draft → sửa bằng popup, ghi bằng PATCH chuẩn (behavior update) trong 1 $batch.
+    // [field, nhãn, độ dài tối đa, nhiều dòng]
     var HEADER_FIELDS = [
         ["CONo", "NO"],
         ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"],
-        ["SubmissionTo", "Nước đến (form CO theo nước - xóa trắng = lấy lại theo Inco. Loc2)"]
+        ["SubmissionTo", "Nước đến (vd. GENOA, ITALY: nước = sau dấu phẩy cuối, dòng TO in cả cụm - " +
+            "xóa trắng = lấy lại theo Inco. Loc2)", 70],
+        ["ConsigneeName", "Consignee - tên (ô 3 - xóa trắng = lấy lại theo BP)", 255],
+        ["ConsigneeAddress", "Consignee - địa chỉ (ô 3 - xóa trắng = lấy lại theo BP)", 1000, true]
     ];
     var HTS_OPTIONS = [["", "(trống)"], ["420222", "420222"], ["420292", "420292"]];
     var ITEM_FIELDS = [
@@ -107,7 +112,9 @@ sap.ui.define([
                     .addStyleClass("sapUiSmallMarginTop");
                 aItems.push(this._retroCheck);
                 HEADER_FIELDS.forEach(function (aField) {
-                    var oInput = new Input({ width: "100%" });
+                    var oInput = aField[3]
+                        ? new TextArea({ width: "100%", rows: 3, maxLength: aField[2] || 0 })
+                        : new Input({ width: "100%", maxLength: aField[2] || 0 });
                     var oLabel = new Label({ text: aField[1], labelFor: oInput }).addStyleClass("sapUiSmallMarginTop");
                     that._headerInputs[aField[0]] = oInput;
                     aItems.push(oLabel, oInput);

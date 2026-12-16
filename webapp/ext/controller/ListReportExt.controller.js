@@ -13,6 +13,7 @@ sap.ui.define([
     "sap/m/Text",
     "sap/m/Label",
     "sap/m/Input",
+    "sap/m/TextArea",
     "sap/ui/core/Item",
     "sap/ui/core/HTML",
     "sap/ui/core/util/File",
@@ -20,7 +21,7 @@ sap.ui.define([
     "zcoov4/ext/controller/RemarkEditor"
 ], function (
     ControllerExtension, MessageToast, MessageBox, BusyDialog, PDFViewer, Dialog, Toolbar,
-    ToolbarSpacer, Select, VBox, Button, Text, Label, Input, Item, HTML, File, Log, RemarkEditor
+    ToolbarSpacer, Select, VBox, Button, Text, Label, Input, TextArea, Item, HTML, File, Log, RemarkEditor
 ) {
     "use strict";
 
@@ -28,9 +29,12 @@ sap.ui.define([
 
     // Các trường nhập tay ở header (ZTB_CO_TEXT) sửa được bằng nút Change header
     // (FS v0.03: bỏ REF NO. / ART NO., thêm Remark nhiều dòng cho cả 3 form)
+    // (16/12/2026: thêm tên + địa chỉ Consignee ô 3 - nhập D = xóa, quay lại lấy theo BP)
     var TEXT_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8)"]
+        ["Description", "Description (ô 8)"],
+        ["ConsigneeName", "Consignee - tên (ô 3)", 255],
+        ["ConsigneeAddress", "Consignee - địa chỉ (ô 3, Enter để xuống dòng)", 1000, true]
     ];
     // Nước đến (ô For submission to) quyết định form CO: EU → EUR1, UK → EUR1.UK, Russia → EAV (chốt 07/12/2026).
     // Mặc định lấy phần sau dấu phẩy cuối của Inco. Loc2; nút "Sửa nước đến" ghi đè, để trống = lấy lại theo Inco. Loc2
@@ -101,7 +105,9 @@ sap.ui.define([
                 fnAdd("IssuedRetro", "Issued Retrospectively (ô 7 - chỉ in trên EUR1 / EUR1.UK)", this._retroSelect, true);
 
                 TEXT_FIELDS.forEach(function (aField) {
-                    var oInput = new Input({ width: "100%" });
+                    var oInput = aField[3]
+                        ? new TextArea({ width: "100%", rows: 3, maxLength: aField[2] || 0 })
+                        : new Input({ width: "100%", maxLength: aField[2] || 0 });
                     that._textInputs[aField[0]] = oInput;
                     fnAdd(aField[0], aField[1], oInput, true);
                 });
@@ -232,16 +238,17 @@ sap.ui.define([
             }
             if (!this._countryDialog) {
                 this._countryInfo = new Text().addStyleClass("sapUiSmallMarginBottom");
-                this._countryInput = new Input({ width: "100%", maxLength: 40 });
+                this._countryInput = new Input({ width: "100%", maxLength: 70 });
                 this._countryDialog = new Dialog({
                     title: "Sửa nước đến",
                     contentWidth: "26rem",
                     content: [new VBox({
                         items: [
                             this._countryInfo,
-                            new Label({ text: "Nước đến (vd. SPAIN, UNITED KINGDOM, RUSSIA)", labelFor: this._countryInput }),
+                            new Label({ text: "Nước đến (vd. SPAIN hoặc GENOA, ITALY)", labelFor: this._countryInput }),
                             this._countryInput,
-                            new Text({ text: "Để trống = lấy lại theo Inco. Loc2. Form CO tự chọn theo nước: " +
+                            new Text({ text: "Có dấu phẩy: nước = phần sau dấu phẩy cuối, dòng TO in cả cụm. " +
+                                "Để trống = lấy lại theo Inco. Loc2. Form CO tự chọn theo nước: " +
                                 "EU → EUR1, UK → EUR1.UK, Russia → EAV." }).addStyleClass("sapUiSmallMarginTop")
                         ]
                     }).addStyleClass("sapUiSmallMargin")],
