@@ -69,7 +69,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - `ZCL_CE_CI_F01`:
   - Tên công ty dùng hằng `gc_company_name` = "CASABLANCA VIET NAM ONE MEMBER CO., LTD" (đầu form và dòng ký tên, cả CI và PL).
   - **AZT ID** và **10. HTS CODE** lấy từ app "Khai báo mô tả hàng hóa" (`ZRAP_R_DESC_GOODS`, package ZPK_DESCRIPTION_GOOD), thứ tự tìm giống view ECUS `ZC_DescriptionOfGoods_Base` (SoldToParty + CompanyCode hiệu lực, các mức khách+material → material → khách+AZT → AZT). Không tìm thấy thì AZT = MaterialByCustomer như cũ, HTS để trống; nhiều HTS thì nối ", ".
-  - **Ngân hàng**: `get_bank_lines( bank )` trả về các dòng của sheet "Ngân hàng" trong FS (BIDV / VIETTIN / MB / VIETCOMBANK / AGRIBANK).
+  - **Ngân hàng**: `get_bank_lines( bank )` trả về các dòng của sheet "Ngân hàng" trong FS (BIDV / VIETTIN / MB / VIETCOMBANK / AGRIBANK). Riêng dòng Beneficiary Name dùng tên công ty mới (`gc_company_name`) thay cho "Casablanca Vietnam Joint Stock Company" trong FS (user xác nhận 16/12/2026).
   - **Price Adjustment Credit** (chỉ CI) = ZC05 + ZC06.
   - **Product hierarchy** (cột mới của PL) = PARENTNODE trong `I_ProdUnivHierarchyNodeBasic`, hierarchy PH_SALES_6730, hiệu lực theo ngày billing (chỉ tra, không tạo).
   - **N.W / G.W** với product group khác 320001: lấy từ app Quản lý thùng mẫu (`ZTB_CUSTOM_HU`) theo delivery + material; nếu user đã nhập tay ở `ZTB_CI_ITEM` thì giữ giá trị nhập tay.
@@ -98,5 +98,4 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Chưa test được Price Adjustment: client 100 chưa có dữ liệu ZC05/ZC06.
 
 **Còn mở**
-- Dòng "Beneficiary Name: Casablanca Vietnam Joint Stock Company" trong khung ngân hàng vẫn theo sheet "Ngân hàng" của FS; chờ xác nhận có đổi sang tên mới không.
 - Trên PL, tên công ty ở dòng ký tên xuống 2 dòng vì ô hẹp.

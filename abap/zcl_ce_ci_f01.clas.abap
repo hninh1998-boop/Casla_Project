@@ -1433,7 +1433,8 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
 
   METHOD get_bank_lines.
     "Beneficiary / Address giống nhau cho mọi ngân hàng (FS v9 sheet Ngân hàng)
-    rt_lines = VALUE #( ( `Beneficiary Name: Casablanca Vietnam Joint Stock Company` )
+    "Beneficiary Name = tên công ty mới (user xác nhận 16/12/2026), cùng hằng với đầu form / dòng ký tên
+    rt_lines = VALUE #( ( |Beneficiary Name: { gc_company_name }| )
                         ( `Address: Lot CN-03 Chau Son Industrial Zone, Chau Son Ward, Ninh Binh Province, Vietnam` ) ).
 
     DATA(lv_bank) = to_upper( condense( CONV string( iv_bank ) ) ).
