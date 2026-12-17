@@ -660,7 +660,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                            <?templateDesigner expand 0?></subform>
                         <subform layout="row" name="Row2">
                            <assist role="TR"/>
-                           <field name="Cell1" h="6.35mm">
+                           <field name="Cell1" minH="6.35mm">
                               <ui>
                                  <textEdit multiLine="1"/>
                               </ui>
@@ -672,9 +672,9 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell2">
+                           <field minH="6.35mm" name="Cell2">
                               <ui>
-                                 <textEdit>
+                                 <textEdit multiLine="1">
                                     <margin/>
                                  </textEdit>
                               </ui>
@@ -686,7 +686,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell3">
+                           <field minH="6.35mm" name="Cell3">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -704,7 +704,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                               <edge presence="hidden"/>
                            </border>
                            <occur max="-1"/>
-                           <field h="6.35mm" name="Cell4">
+                           <field minH="6.35mm" name="Cell4">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -718,7 +718,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell5">
+                           <field minH="6.35mm" name="Cell5">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -732,7 +732,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell6">
+                           <field minH="6.35mm" name="Cell6">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -746,7 +746,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell7">
+                           <field minH="6.35mm" name="Cell7">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -760,7 +760,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell8">
+                           <field minH="6.35mm" name="Cell8">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -774,7 +774,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell9">
+                           <field minH="6.35mm" name="Cell9">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -788,7 +788,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="6.35mm" name="Cell10">
+                           <field minH="6.35mm" name="Cell10">
                               <ui>
                                  <textEdit>
                                     <margin/>

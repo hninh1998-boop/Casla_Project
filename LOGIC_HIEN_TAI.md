@@ -68,7 +68,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - `ZABS_CI_PARAM` / `ZCE_CI`: thêm tham số `Bank` (char 20). `HTSCode` vẫn còn để không đổi chữ ký action, FE gửi rỗng.
 - `ZCL_CE_CI_F01`:
   - Tên công ty dùng hằng `gc_company_name` = "CASABLANCA VIET NAM ONE MEMBER CO., LTD" (đầu form và dòng ký tên, cả CI và PL).
-  - **AZT ID** và **10. HTS CODE** lấy từ app "Khai báo mô tả hàng hóa" (`ZRAP_R_DESC_GOODS`, package ZPK_DESCRIPTION_GOOD), thứ tự tìm giống view ECUS `ZC_DescriptionOfGoods_Base` (SoldToParty + CompanyCode hiệu lực, các mức khách+material → material → khách+AZT → AZT). Không tìm thấy thì AZT = MaterialByCustomer như cũ, HTS để trống; nhiều HTS thì nối ", ".
+  - **AZT ID** và **10. HTS CODE** lấy từ app "Khai báo mô tả hàng hóa" (`ZRAP_R_DESC_GOODS`, package ZPK_DESCRIPTION_GOOD), tìm theo SoldToParty + CompanyCode hiệu lực, thứ tự FS: khách+material → material → khách+PH → PH. Từ 17/12/2026: ô PH khai báo khớp khi bằng node của material hoặc bất kỳ node cấp trên nào (VD material thuộc 2010101 → khớp 2010101, 20101, 201, 2; ưu tiên node gần nhất); mức khách+material và material còn khớp cả dòng để trống PH. Trước đó phải khớp đúng node cha trực tiếp, nên các dòng BA khai PH cấp trên (20101, 20301) không bao giờ lên. Dòng khai báo để trống Company code không được dùng. Không tìm thấy thì AZT = MaterialByCustomer như cũ, HTS để trống; nhiều HTS thì nối ", ".
   - **Ngân hàng**: `get_bank_lines( bank )` trả về các dòng của sheet "Ngân hàng" trong FS (BIDV / VIETTIN / MB / VIETCOMBANK / AGRIBANK). Riêng dòng Beneficiary Name dùng tên công ty mới (`gc_company_name`) thay cho "Casablanca Vietnam Joint Stock Company" trong FS (user xác nhận 16/12/2026).
   - **Price Adjustment Credit** (chỉ CI) = ZC05 + ZC06.
   - **Product hierarchy** (cột mới của PL) = PARENTNODE trong `I_ProdUnivHierarchyNodeBasic`, hierarchy PH_SALES_6730, hiệu lực theo ngày billing (chỉ tra, không tạo).
@@ -86,6 +86,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Thêm field `DataBank` ở Table1/Row5/Sub4.3 cho CI và PL.
 - Bảng tổng của CI: `RowDisc`, `RowClaim`, `RowAdj` là các dòng tùy chọn (`occur min=0 max=1`).
 - Ô chữ ký (Table4) của CI và PL: `columnWidths` 127mm 63.5mm → 105mm 85.5mm để tên công ty mới in trên 1 dòng.
+- Dòng hàng (Table2/Row2) của CI và PL (17/12/2026): ô AZT ID (Cell2) bật `multiLine`, các ô trong dòng đổi `h` → `minH` để AZT ID dài tự xuống dòng và dòng giãn cao theo nội dung.
 - Đã upload lên client 100 (`zci_pdf`, `zpl_pdf`). Template là dữ liệu từng client: hệ thống khác phải upload lại qua app Template PDF.
 
 **FE (`webapp/ext/controller/PDF.controller.js`)**

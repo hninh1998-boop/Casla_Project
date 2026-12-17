@@ -330,12 +330,14 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
     INTO TABLE @DATA(lt_price).
 
     "2.5b. FS v9 - AZT ID (TH1) / 10.HTS CODE theo app Khai báo mô tả hàng hóa (bảng zrap_desc_goods)
-    "Thứ tự tìm giống báo cáo ECUS (ZC_DescriptionOfGoods_Base), cùng CompanyCode hiệu lực:
-    "  1a. PH + khách hàng + Material    1b. khách hàng + Material (PH trống)
-    "  2a. PH + Material                 2b. Material
-    "  3.  PH + khách hàng (Material trống)   4. PH
-    "  Khách hàng = SoldToParty; PH = ParentNode (I_ProdUnivHierarchyNodeBasic, PH_SALES_6730) hiệu lực
-    "  ngày billing, bỏ số 0 đầu. Material không có PH → bỏ các cấp cần PH (giống join của ECUS)
+    "Thứ tự tìm theo FS, cùng CompanyCode hiệu lực:
+    "  1. khách hàng + Material     2. Material
+    "  3. khách hàng + PH           4. PH
+    "  Khách hàng = SoldToParty; PH của material = ParentNode (I_ProdUnivHierarchyNodeBasic, PH_SALES_6730)
+    "  hiệu lực ngày billing, bỏ số 0 đầu.
+    "  17/12/2026: ô PH khai báo khớp khi bằng node của material HOẶC node cấp trên bất kỳ của nó
+    "  (VD material thuộc 2010101 → khớp 2010101, 20101, 201, 2), ưu tiên node gần nhất.
+    "  Cấp 1, 2: dòng khai báo để trống PH cũng khớp (xét sau các dòng có PH).
     "AZT ID: cấp đầu tiên có Customer Invoice Description; không có → MaterialByCustomer (TH2)
     "HTS CODE: cấp đầu tiên có HS code; không có → để trống
     TYPES: BEGIN OF ty_desc,
@@ -345,14 +347,23 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
              hts             TYPE string,
            END OF ty_desc,
            BEGIN OF ty_desc_lvl,
-             need_ph TYPE abap_bool,
-             ph      TYPE string,
-             kh      TYPE kunnr,
-             mat     TYPE matnr,
-           END OF ty_desc_lvl.
-    DATA: lt_desc     TYPE SORTED TABLE OF ty_desc WITH UNIQUE KEY proformainvoice item,
-          lt_desc_lvl TYPE STANDARD TABLE OF ty_desc_lvl WITH EMPTY KEY,
-          lr_desc_cc  TYPE RANGE OF bukrs.
+             ph  TYPE string,
+             kh  TYPE kunnr,
+             mat TYPE matnr,
+           END OF ty_desc_lvl,
+           BEGIN OF ty_desc_node,
+             node   TYPE I_ProdUnivHierarchyNodeBasic-HierarchyNode,
+             parent TYPE I_ProdUnivHierarchyNodeBasic-ParentNode,
+             vfrom  TYPE I_ProdUnivHierarchyNodeBasic-ProdHierarchyValidityStartDate,
+             vto    TYPE I_ProdUnivHierarchyNodeBasic-ProdHierarchyValidityEndDate,
+           END OF ty_desc_node.
+    DATA: lt_desc       TYPE SORTED TABLE OF ty_desc WITH UNIQUE KEY proformainvoice item,
+          lt_desc_lvl   TYPE STANDARD TABLE OF ty_desc_lvl WITH EMPTY KEY,
+          lr_desc_cc    TYPE RANGE OF bukrs,
+          lt_desc_node  TYPE STANDARD TABLE OF ty_desc_node WITH EMPTY KEY,
+          lt_desc_new   TYPE STANDARD TABLE OF ty_desc_node WITH EMPTY KEY,
+          lr_desc_node  TYPE RANGE OF ty_desc_node-node,
+          lt_desc_chain TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
     IF lt_material IS NOT INITIAL.
       SELECT FROM I_ProdUnivHierarchyNodeBasic
@@ -366,6 +377,36 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
           Product               = @lt_material-Material
           AND ProdUnivHierarchy = 'PH_SALES_6730'
       INTO TABLE @DATA(lt_desc_ph).
+
+      "Các node cấp trên của PH (cây PH_SALES_6730): đọc dần từng cấp, tối đa 10 cấp
+      lr_desc_node = VALUE #( FOR ls_desc_p IN lt_desc_ph WHERE ( ParentNode IS NOT INITIAL )
+                              ( sign = 'I' option = 'EQ' low = ls_desc_p-ParentNode ) ).
+      DO 10 TIMES.
+        SORT lr_desc_node BY low.
+        DELETE ADJACENT DUPLICATES FROM lr_desc_node COMPARING low.
+        IF lr_desc_node IS INITIAL.
+          EXIT.
+        ENDIF.
+        CLEAR lt_desc_new.
+        SELECT FROM I_ProdUnivHierarchyNodeBasic
+        FIELDS
+            HierarchyNode                  AS node,
+            ParentNode                     AS parent,
+            ProdHierarchyValidityStartDate AS vfrom,
+            ProdHierarchyValidityEndDate   AS vto
+        WHERE
+            ProdUnivHierarchy = 'PH_SALES_6730'
+            AND HierarchyNode IN @lr_desc_node
+        INTO CORRESPONDING FIELDS OF TABLE @lt_desc_new.
+        APPEND LINES OF lt_desc_new TO lt_desc_node.
+        lr_desc_node = VALUE #( FOR ls_desc_n IN lt_desc_new WHERE ( parent IS NOT INITIAL )
+                                ( sign = 'I' option = 'EQ' low = ls_desc_n-parent ) ).
+        LOOP AT lr_desc_node INTO DATA(ls_desc_rn).
+          IF line_exists( lt_desc_node[ node = ls_desc_rn-low ] ).
+            DELETE lr_desc_node.
+          ENDIF.
+        ENDLOOP.
+      ENDDO.
 
       lr_desc_cc = VALUE #( FOR ls_cc IN lt_bases WHERE ( cc_hieuluc IS NOT INITIAL )
                             ( sign = 'I' option = 'EQ' low = ls_cc-cc_hieuluc ) ).
@@ -392,30 +433,64 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
           CONTINUE.
         ENDIF.
 
-        "PH của material hiệu lực ngày billing
-        DATA(lv_desc_ph) = ``.
+        "PH của material hiệu lực ngày billing, rồi lần lên các node cấp trên (gần → xa)
+        CLEAR lt_desc_chain.
+        DATA(lv_desc_node) = VALUE ty_desc_node-node( ).
         LOOP AT lt_desc_ph INTO DATA(ls_desc_ph) WHERE Product                        =  ls_desc_mat-Material
                                                    AND ProdHierarchyValidityStartDate <= ls_desc_base-dateci
                                                    AND ProdHierarchyValidityEndDate   >= ls_desc_base-dateci.
-          lv_desc_ph = condense( CONV string( ls_desc_ph-ParentNode ) ).
-          SHIFT lv_desc_ph LEFT DELETING LEADING '0'.
+          lv_desc_node = ls_desc_ph-ParentNode.
           EXIT.
         ENDLOOP.
+        DO 10 TIMES.
+          IF lv_desc_node IS INITIAL.
+            EXIT.
+          ENDIF.
+          DATA(lv_desc_ph) = condense( CONV string( lv_desc_node ) ).
+          SHIFT lv_desc_ph LEFT DELETING LEADING '0'.
+          IF lv_desc_ph IS NOT INITIAL AND NOT line_exists( lt_desc_chain[ table_line = lv_desc_ph ] ).
+            APPEND lv_desc_ph TO lt_desc_chain.
+          ENDIF.
+          "node cha: ưu tiên dòng hiệu lực ngày billing, không có thì lấy dòng bất kỳ của node
+          DATA(lv_desc_up) = VALUE ty_desc_node-parent( ).
+          LOOP AT lt_desc_node INTO DATA(ls_desc_node) WHERE node  =  lv_desc_node
+                                                         AND vfrom <= ls_desc_base-dateci
+                                                         AND vto   >= ls_desc_base-dateci.
+            lv_desc_up = ls_desc_node-parent.
+            EXIT.
+          ENDLOOP.
+          IF sy-subrc <> 0.
+            READ TABLE lt_desc_node INTO ls_desc_node WITH KEY node = lv_desc_node.
+            IF sy-subrc = 0.
+              lv_desc_up = ls_desc_node-parent.
+            ENDIF.
+          ENDIF.
+          lv_desc_node = lv_desc_up.
+        ENDDO.
 
-        lt_desc_lvl = VALUE #(
-          ( need_ph = abap_true  ph = lv_desc_ph kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) "1a
-          ( need_ph = abap_false ph = ``         kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) "1b
-          ( need_ph = abap_true  ph = lv_desc_ph kh = ``                       mat = ls_desc_mat-Material ) "2a
-          ( need_ph = abap_false ph = ``         kh = ``                       mat = ls_desc_mat-Material ) "2b
-          ( need_ph = abap_true  ph = lv_desc_ph kh = ls_desc_base-soldtoparty mat = `` )                   "3
-          ( need_ph = abap_true  ph = lv_desc_ph kh = ``                       mat = `` ) ).                "4
+        CLEAR lt_desc_lvl.
+        "1. khách hàng + Material (PH khai báo: node gần → xa, cuối cùng PH trống)
+        LOOP AT lt_desc_chain INTO DATA(lv_desc_c).
+          APPEND VALUE #( ph = lv_desc_c kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) TO lt_desc_lvl.
+        ENDLOOP.
+        APPEND VALUE #( ph = `` kh = ls_desc_base-soldtoparty mat = ls_desc_mat-Material ) TO lt_desc_lvl.
+        "2. Material (khách hàng trống)
+        LOOP AT lt_desc_chain INTO lv_desc_c.
+          APPEND VALUE #( ph = lv_desc_c kh = `` mat = ls_desc_mat-Material ) TO lt_desc_lvl.
+        ENDLOOP.
+        APPEND VALUE #( ph = `` kh = `` mat = ls_desc_mat-Material ) TO lt_desc_lvl.
+        "3. khách hàng + PH (Material trống)
+        LOOP AT lt_desc_chain INTO lv_desc_c.
+          APPEND VALUE #( ph = lv_desc_c kh = ls_desc_base-soldtoparty mat = `` ) TO lt_desc_lvl.
+        ENDLOOP.
+        "4. PH (khách hàng, Material trống)
+        LOOP AT lt_desc_chain INTO lv_desc_c.
+          APPEND VALUE #( ph = lv_desc_c kh = `` mat = `` ) TO lt_desc_lvl.
+        ENDLOOP.
 
         DATA(ls_desc) = VALUE ty_desc( proformainvoice = ls_desc_mat-ProFormaInvoice
                                        item            = ls_desc_mat-Item ).
         LOOP AT lt_desc_lvl INTO DATA(ls_desc_lvl).
-          IF ls_desc_lvl-need_ph = abap_true AND lv_desc_ph IS INITIAL.
-            CONTINUE.
-          ENDIF.
           LOOP AT lt_desc_cfg INTO DATA(ls_desc_cfg) WHERE company_code      = ls_desc_base-cc_hieuluc
                                                        AND product_hierarchy = ls_desc_lvl-ph
                                                        AND ship_to_party     = ls_desc_lvl-kh

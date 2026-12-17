@@ -534,7 +534,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                            <?templateDesigner expand 1?></subform>
                         <subform layout="row" name="Row2">
                            <assist role="TR"/>
-                           <field name="Cell1" h="10mm">
+                           <field name="Cell1" minH="10mm">
                               <ui>
                                  <textEdit/>
                               </ui>
@@ -546,7 +546,21 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="10mm" name="Cell2">
+                           <field minH="10mm" name="Cell2">
+                              <ui>
+                                 <textEdit multiLine="1">
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <field minH="10mm" name="Cell3">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -560,7 +574,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="10mm" name="Cell3">
+                           <field minH="10mm" name="Cell4">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -574,21 +588,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field h="10mm" name="Cell4">
-                              <ui>
-                                 <textEdit>
-                                    <margin/>
-                                 </textEdit>
-                              </ui>
-                              <font typeface="Times New Roman" size="9pt"/>
-                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
-                              <para vAlign="middle" hAlign="center"/>
-                              <border>
-                                 <edge/>
-                                 <corner thickness="0.1778mm"/>
-                              </border>
-                           </field>
-                           <field h="10mm" name="Cell5">
+                           <field minH="10mm" name="Cell5">
                               <ui>
                                  <textEdit>
                                     <margin/>
@@ -602,7 +602,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                                  <corner thickness="0.1778mm"/>
                               </border>
                            </field>
-                           <field name="Cell6" h="10mm">
+                           <field name="Cell6" minH="10mm">
                               <ui>
                                  <textEdit/>
                               </ui>
