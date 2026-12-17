@@ -422,6 +422,34 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                   <subform layout="tb" name="Sub4.1">
                      <para vAlign="middle" hAlign="center"/>
                      <subform name="Table2" layout="table" columnWidths="19.05mm 63.5mm 19.05mm 25.4mm 25.4mm 38.1mm">
+                        <event activity="initialize" name="event__initialize">
+                           <script contentType="application/x-javascript">// Cột PO# tự rộng theo số PO dài nhất (17/12/2026). Phần rộng thêm lấy từ cột AZT ID, tổng bề ngang bảng giữ nguyên.
+// Ước lượng độ rộng chữ Times New Roman 9pt (1em = 3.175mm), cộng lề ô 2.5mm; tối đa 50mm, dài hơn thì ô PO tự xuống dòng.
+// Lưu ý: không đặt tên biến trùng thuộc tính của subform (w, h, x, y...).
+var poRows = this.resolveNodes("Row2[*]");
+var poMax = 0;
+for (var ri = 0; ri &lt; poRows.length; ri++) {
+  var poVal = poRows.item(ri).resolveNode("Cell1").rawValue;
+  if (poVal != null) {
+    var poTxt = "" + poVal;
+    var poLen = 0;
+    for (var ci = 0; ci &lt; poTxt.length; ci++) {
+      var ch = poTxt.charAt(ci);
+      if ("MWmw".indexOf(ch) &gt;= 0) poLen = poLen + 0.89;
+      else if (ch &gt;= "A" &amp;&amp; ch &lt;= "Z") poLen = poLen + 0.72;
+      else if (ch &gt;= "0" &amp;&amp; ch &lt;= "9") poLen = poLen + 0.5;
+      else if (ch &gt;= "a" &amp;&amp; ch &lt;= "z") poLen = poLen + 0.47;
+      else if (ch == " ") poLen = poLen + 0.25;
+      else poLen = poLen + 0.4;
+    }
+    poLen = poLen * 3.175;
+    if (poLen &gt; poMax) poMax = poLen;
+  }
+}
+var poCol = Math.min(50, Math.max(19.05, poMax + 2.5));
+var aztCol = 63.5 - (poCol - 19.05);
+this.columnWidths = poCol.toFixed(2) + "mm " + aztCol.toFixed(2) + "mm 19.05mm 25.4mm 25.4mm 38.1mm";</script>
+                        </event>
                         <border>
                            <edge/>
                         </border>
@@ -536,7 +564,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                            <assist role="TR"/>
                            <field name="Cell1" minH="10mm">
                               <ui>
-                                 <textEdit/>
+                                 <textEdit multiLine="1"/>
                               </ui>
                               <font typeface="Times New Roman" size="9pt"/>
                               <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
@@ -1007,6 +1035,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                               </border>
                            </field>
                            <?templateDesigner expand 1?></subform>
+                        
                         <?templateDesigner expand 0?></subform>
                      <?templateDesigner expand 0?></subform>
                   <keep intact="none"/>

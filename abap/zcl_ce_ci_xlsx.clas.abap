@@ -384,8 +384,26 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
                          iv_value = zcl_ce_ci_f01=>gc_company_name ) ).
     APPEND |E{ lv_row }:G{ lv_row }| TO lt_merge.
 
+    " Cột A (PO#) rộng theo PO dài nhất (17/12/2026): tối thiểu 15.29, tối đa 40
+    " Ước lượng theo Arial 12, đơn vị = độ rộng chữ số '0'
+    DATA lv_po_w TYPE decfloat16 VALUE '15.29'.
+    LOOP AT it_items INTO DATA(ls_po).
+      DATA(lv_po_txt) = condense( CONV string( ls_po-PO ) ).
+      DATA(lv_po_len) = CONV decfloat16( 2 ).
+      DO strlen( lv_po_txt ) TIMES.
+        DATA(lv_po_ch) = substring( val = lv_po_txt off = sy-index - 1 len = 1 ).
+        lv_po_len += COND decfloat16( WHEN lv_po_ch CA 'MWmw'                       THEN '1.55'
+                                      WHEN lv_po_ch CA 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' THEN '1.25'
+                                      WHEN lv_po_ch CA '0123456789'                 THEN 1
+                                      WHEN lv_po_ch CA 'abcdefghijklmnopqrstuvwxyz' THEN '0.95'
+                                      ELSE '0.6' ).
+      ENDDO.
+      lv_po_w = nmax( val1 = lv_po_w val2 = lv_po_len ).
+    ENDLOOP.
+    lv_po_w = nmin( val1 = lv_po_w val2 = 40 ).
+
     rv_xml = worksheet_xml(
-      iv_cols  = `<col min="1" max="1" width="15.29" customWidth="1"/>`
+      iv_cols  = |<col min="1" max="1" width="{ lv_po_w DECIMALS = 2 }" customWidth="1"/>|
               && `<col min="2" max="2" width="17.71" customWidth="1"/>`
               && `<col min="3" max="3" width="23.57" customWidth="1"/>`
               && `<col min="4" max="4" width="15.57" customWidth="1"/>`
