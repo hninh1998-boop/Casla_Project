@@ -74,6 +74,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
   - **Product hierarchy** (cột mới của PL) = PARENTNODE trong `I_ProdUnivHierarchyNodeBasic`, hierarchy PH_SALES_6730, hiệu lực theo ngày billing (chỉ tra, không tạo).
   - **N.W / G.W** với product group khác 320001: lấy từ app Quản lý thùng mẫu (`ZTB_CUSTOM_HU`) theo delivery + material; nếu user đã nhập tay ở `ZTB_CI_ITEM` thì giữ giá trị nhập tay.
   - Đọc `zi_ci_text` bằng range thay cho FOR ALL ENTRIES.
+  - 17/12/2026: nhánh in PDF/Excel và màn hình chi tiết (keys từ `get_invoice_keys`) bỏ dòng TAN có `BillingQuantity` = 0, giống danh sách (trước chỉ lọc TAN nên dòng số lượng 0 vẫn in, VD 90000970 item 1).
 - `ZBP_CE_CI_H`:
   - Không lấy HTS từ popup nữa.
   - Các dòng DISCOUNT / CLAIM / Price Adjustment chỉ gửi khi khác 0. Tên subform là `RowDisc` / `RowClaim` / `RowAdj` (không dùng `Row4` / `Row5`).

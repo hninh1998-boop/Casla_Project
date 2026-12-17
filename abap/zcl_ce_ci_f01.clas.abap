@@ -238,16 +238,17 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
       FIELDS
           a~BillingDocument     AS ProFormaInvoice,
           a~BillingDocumentItem AS Item,
-          a~SalesDocumentItemCategory AS ItemCategory
+          a~SalesDocumentItemCategory AS ItemCategory,
+          a~BillingQuantity           AS Quantity
       FOR ALL ENTRIES IN @it_keys_pdf
       WHERE
           a~BillingDocument         = @it_keys_pdf-proformainvoice
           AND a~BillingDocumentItem = @it_keys_pdf-item
       INTO TABLE @DATA(lt_keys_sel).
 
-      "Chỉ lấy item có item category = TAN
+      "Chỉ lấy item có item category = TAN và BillingQuantity <> 0 (giống danh sách ở 2.2, FS cột 13)
       "(Packing List: mỗi dòng TAN được tách theo batch của delivery ở cuối method - xem iv_pl_items)
-      DELETE lt_keys_sel WHERE ItemCategory <> 'TAN'.
+      DELETE lt_keys_sel WHERE ItemCategory <> 'TAN' OR Quantity = 0.
 
       IF lt_keys_sel IS INITIAL.
         RETURN.
