@@ -135,6 +135,12 @@ CLASS zcl_ce_ci_xlsx DEFINITION
       EXPORTING ev_count       TYPE i
       RETURNING VALUE(rv_lots) TYPE string.
 
+    "Chiều cao dòng item theo độ dài AZT ID (ô gộp B:C không tự giãn trong Excel)
+    CLASS-METHODS item_height
+      IMPORTING iv_text          TYPE csequence
+                iv_min           TYPE decfloat16
+      RETURNING VALUE(rv_height) TYPE string.
+
     CLASS-METHODS row
       IMPORTING iv_row        TYPE i
                 iv_height     TYPE string OPTIONAL
@@ -284,7 +290,7 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
       lv_row += 1.
 
       lv_rows = lv_rows
-        && row( iv_row = lv_row iv_height = `33` iv_cells =
+        && row( iv_row = lv_row iv_height = item_height( iv_text = ls_item-AZTID iv_min = '33' ) iv_cells =
                 auto_cell(   iv_col = `A` iv_row = lv_row iv_style = gc_style-tbl_cell iv_value = ls_item-PO )
              && text_cell(   iv_col = `B` iv_row = lv_row iv_style = gc_style-tbl_cell iv_value = ls_item-AZTID )
              && text_cell(   iv_col = `C` iv_row = lv_row iv_style = gc_style-tbl_cell )
@@ -458,7 +464,7 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
       ENDIF.
 
       lv_rows = lv_rows
-        && row( iv_row = lv_row iv_height = `31.5` iv_cells =
+        && row( iv_row = lv_row iv_height = item_height( iv_text = ls_item-AZTID iv_min = '31.5' ) iv_cells =
                 number_cell( iv_col = `A` iv_row = lv_row iv_style = gc_style-tbl_cell
                              iv_value = CONV #( lv_package ) )
              && text_cell(   iv_col = `B` iv_row = lv_row iv_style = gc_style-tbl_cell iv_value = ls_item-AZTID )
@@ -1037,6 +1043,25 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
 
   ENDMETHOD.
 
+
+  METHOD item_height.
+
+    "Ô AZT ID = B:C gộp, rộng ~41 (CI 17.71 + 23.57, PL 23.57 + 17.29), font Arial 12
+    "→ tính ~36 ký tự / dòng, 15.75pt / dòng; không thấp hơn chiều cao cũ (iv_min)
+    CONSTANTS: lc_chars TYPE i          VALUE 36,
+               lc_line  TYPE decfloat16 VALUE '15.75'.
+    DATA lv_lines TYPE i.
+
+    DATA(lv_text) = replace( val = CONV string( iv_text ) sub = |\r| with = `` occ = 0 ).
+    SPLIT lv_text AT |\n| INTO TABLE DATA(lt_part).
+    LOOP AT lt_part INTO DATA(lv_part).
+      lv_lines += nmax( val1 = 1 val2 = ( strlen( lv_part ) + lc_chars - 1 ) DIV lc_chars ).
+    ENDLOOP.
+
+    DATA(lv_height) = nmax( val1 = iv_min val2 = lv_lines * lc_line + 3 ).
+    rv_height = |{ lv_height DECIMALS = 2 }|.
+
+  ENDMETHOD.
 
   METHOD row.
 

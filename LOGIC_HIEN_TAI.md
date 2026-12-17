@@ -80,6 +80,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
   - Lý do: nếu bỏ một subform tùy chọn trùng tên với subform ở cấp cao hơn (Table2/Row4 và Table1/Row4), ADS ghép dữ liệu nhầm và REMARKS, khung ngân hàng in ra trống.
   - Khung ngân hàng `DataBank` (Table1/Row5/Sub4.3) gửi cho cả CI và PL.
 - `ZCL_CE_CI_XLSX`: thêm method `bank_rows` (khung ngân hàng có cả ở PL), tên công ty mới, dòng Price Adjustment, ẩn dòng bằng 0.
+  - 17/12/2026: method `item_height` tính chiều cao dòng hàng theo AZT ID (ô gộp B:C, ~36 ký tự/dòng, 15.75pt/dòng, tối thiểu 33 ở CI / 31.5 ở PL) vì Excel không tự giãn dòng có ô gộp.
 
 **Template (2 file XDP trong repo này)**
 - Đổi tên công ty.
