@@ -136,9 +136,11 @@ CLASS zcl_ce_ci_xlsx DEFINITION
       RETURNING VALUE(rv_lots) TYPE string.
 
     "Chiều cao dòng item theo độ dài AZT ID (ô gộp B:C không tự giãn trong Excel)
+    "và theo số PO (CI: cột A cố định, PO dài tự xuống dòng)
     CLASS-METHODS item_height
       IMPORTING iv_text          TYPE csequence
                 iv_min           TYPE decfloat16
+                iv_po            TYPE csequence OPTIONAL
       RETURNING VALUE(rv_height) TYPE string.
 
     CLASS-METHODS row
@@ -290,7 +292,7 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
       lv_row += 1.
 
       lv_rows = lv_rows
-        && row( iv_row = lv_row iv_height = item_height( iv_text = ls_item-AZTID iv_min = '33' ) iv_cells =
+        && row( iv_row = lv_row iv_height = item_height( iv_text = ls_item-AZTID iv_min = '33' iv_po = ls_item-PO ) iv_cells =
                 auto_cell(   iv_col = `A` iv_row = lv_row iv_style = gc_style-tbl_cell iv_value = ls_item-PO )
              && text_cell(   iv_col = `B` iv_row = lv_row iv_style = gc_style-tbl_cell iv_value = ls_item-AZTID )
              && text_cell(   iv_col = `C` iv_row = lv_row iv_style = gc_style-tbl_cell )
@@ -384,26 +386,8 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
                          iv_value = zcl_ce_ci_f01=>gc_company_name ) ).
     APPEND |E{ lv_row }:G{ lv_row }| TO lt_merge.
 
-    " Cột A (PO#) rộng theo PO dài nhất (17/12/2026): tối thiểu 15.29, tối đa 40
-    " Ước lượng theo Arial 12, đơn vị = độ rộng chữ số '0'
-    DATA lv_po_w TYPE decfloat16 VALUE '15.29'.
-    LOOP AT it_items INTO DATA(ls_po).
-      DATA(lv_po_txt) = condense( CONV string( ls_po-PO ) ).
-      DATA(lv_po_len) = CONV decfloat16( 2 ).
-      DO strlen( lv_po_txt ) TIMES.
-        DATA(lv_po_ch) = substring( val = lv_po_txt off = sy-index - 1 len = 1 ).
-        lv_po_len += COND decfloat16( WHEN lv_po_ch CA 'MWmw'                       THEN '1.55'
-                                      WHEN lv_po_ch CA 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' THEN '1.25'
-                                      WHEN lv_po_ch CA '0123456789'                 THEN 1
-                                      WHEN lv_po_ch CA 'abcdefghijklmnopqrstuvwxyz' THEN '0.95'
-                                      ELSE '0.6' ).
-      ENDDO.
-      lv_po_w = nmax( val1 = lv_po_w val2 = lv_po_len ).
-    ENDLOOP.
-    lv_po_w = nmin( val1 = lv_po_w val2 = 40 ).
-
     rv_xml = worksheet_xml(
-      iv_cols  = |<col min="1" max="1" width="{ lv_po_w DECIMALS = 2 }" customWidth="1"/>|
+      iv_cols  = `<col min="1" max="1" width="15.29" customWidth="1"/>`
               && `<col min="2" max="2" width="17.71" customWidth="1"/>`
               && `<col min="3" max="3" width="23.57" customWidth="1"/>`
               && `<col min="4" max="4" width="15.57" customWidth="1"/>`
@@ -1075,6 +1059,21 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
     LOOP AT lt_part INTO DATA(lv_part).
       lv_lines += nmax( val1 = 1 val2 = ( strlen( lv_part ) + lc_chars - 1 ) DIV lc_chars ).
     ENDLOOP.
+
+    "Ô PO (CI cột A rộng 15.29, ~14 đơn vị chữ số '0' sau lề): ước lượng độ rộng từng ký tự (17/12/2026)
+    DATA(lv_po) = condense( CONV string( iv_po ) ).
+    IF lv_po IS NOT INITIAL.
+      DATA lv_po_len TYPE decfloat16.
+      DO strlen( lv_po ) TIMES.
+        DATA(lv_ch) = substring( val = lv_po off = sy-index - 1 len = 1 ).
+        lv_po_len += COND decfloat16( WHEN lv_ch CA 'MWmw'                       THEN '1.55'
+                                      WHEN lv_ch CA 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' THEN '1.25'
+                                      WHEN lv_ch CA '0123456789'                 THEN 1
+                                      WHEN lv_ch CA 'abcdefghijklmnopqrstuvwxyz' THEN '0.95'
+                                      ELSE '0.6' ).
+      ENDDO.
+      lv_lines = nmax( val1 = lv_lines val2 = ceil( lv_po_len / 14 ) ).
+    ENDIF.
 
     DATA(lv_height) = nmax( val1 = iv_min val2 = lv_lines * lc_line + 3 ).
     rv_height = |{ lv_height DECIMALS = 2 }|.

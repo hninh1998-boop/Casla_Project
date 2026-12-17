@@ -82,14 +82,14 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
   - Khung ngân hàng `DataBank` (Table1/Row5/Sub4.3) gửi cho cả CI và PL.
 - `ZCL_CE_CI_XLSX`: thêm method `bank_rows` (khung ngân hàng có cả ở PL), tên công ty mới, dòng Price Adjustment, ẩn dòng bằng 0.
   - 17/12/2026: method `item_height` tính chiều cao dòng hàng theo AZT ID (ô gộp B:C, ~36 ký tự/dòng, 15.75pt/dòng, tối thiểu 33 ở CI / 31.5 ở PL) vì Excel không tự giãn dòng có ô gộp.
-  - 17/12/2026: Excel CI cột A (PO#) rộng theo PO dài nhất (tối thiểu 15.29, tối đa 40; ước lượng Arial 12).
+  - 17/12/2026: Excel CI cột A (PO#) giữ 15.29, ô wrapText; `item_height` thêm `iv_po` → dòng cao thêm khi PO dài (~14 đơn vị chữ số/dòng, ước lượng Arial 12).
 
 **Template (2 file XDP trong repo này)**
 - Đổi tên công ty.
 - Thêm field `DataBank` ở Table1/Row5/Sub4.3 cho CI và PL.
 - Bảng tổng của CI: `RowDisc`, `RowClaim`, `RowAdj` là các dòng tùy chọn (`occur min=0 max=1`).
 - Ô chữ ký (Table4) của CI và PL: `columnWidths` 127mm 63.5mm → 105mm 85.5mm để tên công ty mới in trên 1 dòng.
-- CI Table2 (17/12/2026): cột PO# tự rộng theo số PO dài nhất bằng script `initialize` của Table2 (đặt lại `columnWidths`, tối thiểu 19.05mm, tối đa 50mm, phần rộng thêm lấy từ cột AZT ID; ô PO tự xuống dòng nếu dài hơn). Lưu ý script XFA: không đặt tên biến trùng thuộc tính subform (`w`, `h`, `x`, `y`) và không dùng `String()` → lỗi "Argument mismatch".
+- CI Table2 (17/12/2026): cột PO# giữ cố định 19.05mm, ô PO (Row2/Cell1) `multiLine` → số PO dài tự xuống dòng (BA không muốn cột tự nới rộng). Đã thử script `initialize` đặt lại `columnWidths` rồi bỏ. Lưu ý nếu viết script XFA: không đặt tên biến trùng thuộc tính subform (`w`, `h`, `x`, `y`), tránh `String()` → lỗi "Argument mismatch".
 - Dòng hàng (Table2/Row2) của CI và PL (17/12/2026): ô AZT ID (Cell2) bật `multiLine`, các ô trong dòng đổi `h` → `minH` để AZT ID dài tự xuống dòng và dòng giãn cao theo nội dung.
 - Đã upload lên client 100 (`zci_pdf`, `zpl_pdf`). Template là dữ liệu từng client: hệ thống khác phải upload lại qua app Template PDF.
 
