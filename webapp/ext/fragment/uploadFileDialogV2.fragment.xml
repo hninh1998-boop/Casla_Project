@@ -1,0 +1,34 @@
+<!--
+	NINHNH - update ngày 18/12/2026 - dialog MỚI cho nút "Upload File - v2"
+	Lý do: BA đổi template đóng phối sang dạng dọc (FS Template_Dong_Phoi (Chot).xlsx).
+	Không sửa dialog uploadFileDialog.fragment.xml của FPT.
+	Mọi ID đều có hậu tố "V2": dialog FPT dùng ID toàn cục (vd. sap.ui.getCore().byId("idFileUpload")),
+	trùng ID sẽ lỗi "duplicate id" khi mở cả 2 dialog trong cùng 1 màn hình.
+	Handler (onFileChangeV2, onTempDownloadV2, onUploadPressV2, onCancelPressV2) nằm trong ext/controller/UploadV2.controller.js
+-->
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:u="sap.ui.unified" xmlns="sap.m">
+	<Dialog id="idFileDialogV2" title="Upload biên bản đóng Container - v2 (đóng phối dạng dọc)" contentWidth="30rem">
+		<VBox id="idVBoxV2" width="100%">
+			<f:SimpleForm id="idSimpleFormV2" editable="true" layout="ResponsiveGridLayout">
+				<f:content>
+					<Label id="idFileUploadLabelV2" required="true" text="File Excel"/>
+					<u:FileUploader id="idFileUploadV2" name="fileUploadV2" change="onFileChangeV2" width="100%"
+						style="Emphasized" fileType="xlsx" placeholder="Chọn file template v2 (.xlsx)"
+						tooltip="Upload kế hoạch đóng Container - template v2" sendXHR="false"/>
+					<Text id="idHintTextV2"
+						text="Template v2: 1 dòng = 1 OD item trong 1 lần đóng. Cột J (Lần đóng phối) nhập 1, 2, 3... (tối đa 10); để trống = đóng thường. Chọn dòng trên danh sách rồi bấm 'Download template' để tải file có sẵn dữ liệu."/>
+				</f:content>
+			</f:SimpleForm>
+		</VBox>
+		<footer>
+			<Toolbar id="idFooterToolbarV2" width="100%">
+				<content>
+					<Button id="idDownloadTempButtonV2" text="Download template" press="onTempDownloadV2" icon="sap-icon://download-from-cloud"/>
+					<ToolbarSpacer id="idToolbarSpacerV2"/>
+					<Button id="idUploadButtonV2" text="Upload" type="Emphasized" press="onUploadPressV2" icon="sap-icon://upload-to-cloud"/>
+					<Button id="idCancelButtonV2" text="Cancel" press="onCancelPressV2" icon="sap-icon://cancel"/>
+				</content>
+			</Toolbar>
+		</footer>
+	</Dialog>
+</core:FragmentDefinition>

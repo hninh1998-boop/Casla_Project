@@ -1,0 +1,26 @@
+<core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:u="sap.ui.unified" xmlns="sap.m"
+	xmlns:layout="sap.ui.layout">
+	<Dialog id="idFileDialog" title="Upload biên bản đóng Container" contentWidth="23.75rem" contentHeight="6.25rem" >
+		
+		<VBox id="idVBox" width="100%">
+			<core:InvisibleText id="idInvisibleText" text="Text" />
+			<f:SimpleForm id="idSimpleForm" editable="true" layout="ResponsiveGridLayout" maxContainerCols="2">
+				<f:content>
+					<Label id="idFileUploadlabel" required="true" text="Upload"/>
+					<u:FileUploader id="idFileUpload" name="internalMailFileUpload" change="onFileChange" width="100%" 
+                    uploadComplete="onUploadComplete" style="Emphasized" fileType="xls,xlsx" placeholder=""
+                    tooltip="Upload kế hoạch đóng Container" sendXHR="false" />
+				</f:content>
+			</f:SimpleForm>
+		</VBox>
+		<footer>
+			<Toolbar id="idFooterToolbar" width="100%">
+				<content>
+					<Button id="idDownloadTempButton" text="Download template" press="onTempDownload" icon= "sap-icon://download-from-cloud" />
+					<Button id="idUploadButton" text="Upload" type="Emphasized" press="onUploadPress" icon="sap-icon://upload-to-cloud" />
+					<Button id="idCancelButton" text="Cancel" press="onCancelPress" icon="sap-icon://cancel"/>
+				</content>
+			</Toolbar>
+		</footer>
+	</Dialog>
+</core:FragmentDefinition>

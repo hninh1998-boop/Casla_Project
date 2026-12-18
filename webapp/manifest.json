@@ -1,0 +1,222 @@
+{
+	"_version": "1.73.1",
+	"sap.app": {
+		"id": "zincontainer",
+		"type": "application",
+		"i18n": {
+			"bundleUrl": "i18n/i18n.properties",
+			"supportedLocales": [
+				""
+			]
+		},
+		"applicationVersion": {
+			"version": "0.0.1"
+		},
+		"title": "{{appTitle}}",
+		"description": "{{appDescription}}",
+		"resources": "resources.json",
+		"sourceTemplate": {
+			"id": "@sap/generator-fiori:lrop",
+			"version": "1.20.0",
+			"toolsId": "044aec06-e6e6-46c6-9013-26cef5498e47"
+		},
+		"dataSources": {
+			"annotation": {
+				"type": "ODataAnnotation",
+				"uri": "annotations/annotation.xml",
+				"settings": {
+					"localUri": "annotations/annotation.xml"
+				}
+			},
+			"mainService": {
+				"uri": "/sap/opu/odata4/sap/zsb_in_container/srvd/sap/zui_in_container/0001/",
+				"type": "OData",
+				"settings": {
+					"annotations": [
+						"annotation"
+					],
+					"localUri": "localService/mainService/metadata.xml",
+					"odataVersion": "4.0"
+				}
+			}
+		},
+		"crossNavigation": {
+			"inbounds": {
+				"z_in_container-Display": {
+					"semanticObject": "z_in_container",
+					"action": "Display",
+					"title": "{{z_in_container-Display.flpTitle}}",
+					"signature": {
+						"parameters": {},
+						"additionalParameters": "allowed"
+					}
+				}
+			}
+		}
+	},
+	"sap.ui": {
+		"technology": "UI5",
+		"icons": {
+			"icon": "",
+			"favIcon": "",
+			"phone": "",
+			"phone@2": "",
+			"tablet": "",
+			"tablet@2": ""
+		},
+		"deviceTypes": {
+			"desktop": true,
+			"tablet": true,
+			"phone": true
+		}
+	},
+	"sap.ui5": {
+		"flexEnabled": true,
+		"dependencies": {
+			"minUI5Version": "1.136.12",
+			"libs": {
+				"sap.m": {},
+				"sap.ui.core": {},
+				"sap.fe.templates": {}
+			}
+		},
+		"contentDensities": {
+			"compact": true,
+			"cozy": true
+		},
+		"models": {
+			"i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"settings": {
+					"bundleName": "zincontainer.i18n.i18n",
+					"supportedLocales": [
+						""
+					]
+				}
+			},
+			"": {
+				"dataSource": "mainService",
+				"preload": true,
+				"settings": {
+					"operationMode": "Server",
+					"autoExpandSelect": true,
+					"earlyRequests": true
+				}
+			},
+			"@i18n": {
+				"type": "sap.ui.model.resource.ResourceModel",
+				"uri": "i18n/i18n.properties",
+				"settings": {
+					"supportedLocales": [
+						""
+					]
+				}
+			}
+		},
+		"resources": {
+			"css": []
+		},
+		"routing": {
+			"config": {},
+			"routes": [
+				{
+					"pattern": ":?query:",
+					"name": "ZC_IN_CONTAINERList",
+					"target": "ZC_IN_CONTAINERList"
+				},
+				{
+					"pattern": "ZC_IN_CONTAINER({key}):?query:",
+					"name": "ZC_IN_CONTAINERObjectPage",
+					"target": "ZC_IN_CONTAINERObjectPage"
+				}
+			],
+			"targets": {
+				"ZC_IN_CONTAINERList": {
+					"type": "Component",
+					"id": "ZC_IN_CONTAINERList",
+					"name": "sap.fe.templates.ListReport",
+					"options": {
+						"settings": {
+							"contextPath": "/ZC_IN_CONTAINER",
+							"variantManagement": "Page",
+							"navigation": {
+								"ZC_IN_CONTAINER": {
+									"detail": {
+										"route": "ZC_IN_CONTAINERObjectPage"
+									}
+								}
+							},
+							"controlConfiguration": {
+								"@com.sap.vocabularies.UI.v1.LineItem": {
+									"tableSettings": {
+										"type": "GridTable"
+									},
+									"actions": {
+										"Container": {
+											"press": ".extension.zincontainer.ext.controller.Container.Container",
+											"visible": true,
+											"enabled": true,
+											"requiresSelection": true,
+											"text": "Print PDF"
+										},
+										"ListReportExt": {
+											"press": ".extension.zincontainer.ext.controller.ListReportExt.ListReportExt",
+											"visible": false,
+											"enabled": true,
+											"requiresSelection": true,
+											"text": "Save"
+										},
+										"Upload": {
+											"press": ".extension.zincontainer.ext.controller.Upload.Upload",
+											"visible": true,
+											"enabled": true,
+											"requiresSelection": true,
+											"text": "Upload File"
+										},
+										"UploadV2": {
+											"press": ".extension.zincontainer.ext.controller.UploadV2.UploadV2",
+											"visible": true,
+											"enabled": true,
+											"requiresSelection": false,
+											"text": "Upload File - v2"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"ZC_IN_CONTAINERObjectPage": {
+					"type": "Component",
+					"id": "ZC_IN_CONTAINERObjectPage",
+					"name": "sap.fe.templates.ObjectPage",
+					"options": {
+						"settings": {
+							"editableHeaderContent": false,
+							"contextPath": "/ZC_IN_CONTAINER"
+						}
+					}
+				}
+			}
+		},
+		"extends": {
+			"extensions": {
+				"sap.ui.controllerExtensions": {
+					"sap.fe.templates.ListReport.ListReportController": {
+						"controllerNames": [
+							"zincontainer.ext.controller.Container",
+							"zincontainer.ext.controller.ListReportExt",
+							"zincontainer.ext.controller.Upload",
+							"zincontainer.ext.controller.UploadV2"
+						]
+					}
+				}
+			}
+		},
+		"flexBundle": false
+	},
+	"sap.fiori": {
+		"registrationIds": [],
+		"archeType": "transactional"
+	}
+}
