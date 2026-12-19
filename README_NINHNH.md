@@ -44,5 +44,6 @@ File test + ảnh PDF: `casla\BE_IN_CONTAINER_UPL_V2\test_18-12\` (dữ liệu t
    - FE `UploadV2.controller.js`: template chỉ điền P..U ở dòng đầu của mỗi Container (Container + Số chì; trống thì theo OD), mô tả dòng 2 ghi rõ; dialog v2 thêm hướng dẫn.
    - BE `ZCL_IN_CONT_UPL_V2` bước **5b**: dòng sau để trống → lấy theo dòng đầu; dòng sau nhập khác dòng đầu → báo lỗi. Bỏ kiểm tra cũ "P..U giống nhau trong cùng item" ở 6a.
 2. **Nút "Upload File - v2" chìm khi chưa chọn dòng**: `manifest.json` action `UploadV2` đổi `"requiresSelection": true` (giống Print PDF / Upload File của FPT).
-3. Độ dài cột text (bảng FPT `ZTB_IN_CONTAINER`, chưa sửa – chờ BA chốt độ dài): P `kich_thuoc_cout` 20, Q `date_open` 40, R `date_close` 40, S `packing_list` 255, T `note` 255, U `ghichu` 255.
-   Kéo dài được: dữ liệu cũ không mất; ECUS/CO không đọc các cột này; CDS ZI/ZC lấy theo bảng, popup Change dùng `string`. Rủi ro: ô in trên form PDF của FPT có kích thước cố định → cần test in.
+3. **Kéo dài cột text** (BA chốt 19/12): bảng FPT `ZTB_IN_CONTAINER` P `kich_thuoc_cout` 20→50, Q/R `date_open`/`date_close` 40→100, S/T/U `packing_list`/`note`/`ghichu` 255→1000. Upload v2 kiểm tra theo độ dài mới; mô tả dòng 2 của template ghi "tối đa N ký tự".
+   Test 19/12 client 100: 51 ký tự ở P → lỗi "tối đa 50"; file dài đúng giới hạn → List lưu đủ 50/100/100/1000/1000/1000.
+   PDF (form FPT): Packing list + Ghi chú hàng in đủ; Ghi chú Container (cột hẹp trang 1) bị cắt khi tràn trang; P/Q/R 1 dòng bị cắt khi dài → cần sửa form XDP nếu muốn in đủ.
