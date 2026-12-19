@@ -4,6 +4,7 @@
 	Không sửa dialog uploadFileDialog.fragment.xml của FPT.
 	Mọi ID đều có hậu tố "V2": dialog FPT dùng ID toàn cục (vd. sap.ui.getCore().byId("idFileUpload")),
 	trùng ID sẽ lỗi "duplicate id" khi mở cả 2 dialog trong cùng 1 màn hình.
+	NINHNH - update ngày 19/12/2026 - thêm hướng dẫn: cột P..U chỉ nhập ở dòng đầu tiên của mỗi Container.
 	Handler (onFileChangeV2, onTempDownloadV2, onUploadPressV2, onCancelPressV2) nằm trong ext/controller/UploadV2.controller.js
 -->
 <core:FragmentDefinition xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:u="sap.ui.unified" xmlns="sap.m">
@@ -16,7 +17,7 @@
 						style="Emphasized" fileType="xlsx" placeholder="Chọn file template v2 (.xlsx)"
 						tooltip="Upload kế hoạch đóng Container - template v2" sendXHR="false"/>
 					<Text id="idHintTextV2"
-						text="Template v2: 1 dòng = 1 OD item trong 1 lần đóng. Cột J (Lần đóng phối) nhập 1, 2, 3... (tối đa 10); để trống = đóng thường. Chọn dòng trên danh sách rồi bấm 'Download template' để tải file có sẵn dữ liệu."/>
+						text="Template v2: 1 dòng = 1 OD item trong 1 lần đóng. Cột J (Lần đóng phối) nhập 1, 2, 3... (tối đa 10); để trống = đóng thường. Cột P..U (Phân loại Cont, ngày giờ, Packing list, ghi chú) chỉ nhập ở dòng đầu tiên của mỗi Container. Chọn dòng trên danh sách rồi bấm 'Download template' để tải file có sẵn dữ liệu."/>
 				</f:content>
 			</f:SimpleForm>
 		</VBox>

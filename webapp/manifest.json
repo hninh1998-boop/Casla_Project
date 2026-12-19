@@ -177,7 +177,7 @@
 											"press": ".extension.zincontainer.ext.controller.UploadV2.UploadV2",
 											"visible": true,
 											"enabled": true,
-											"requiresSelection": false,
+											"requiresSelection": true,
 											"text": "Upload File - v2"
 										}
 									}

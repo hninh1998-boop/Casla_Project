@@ -38,3 +38,11 @@ File test + ảnh PDF: `casla\BE_IN_CONTAINER_UPL_V2\test_18-12\` (dữ liệu t
 - Nút FPT: Print PDF chạy; dialog "Upload File" vẫn mở được cùng lúc với dialog v2, không lỗi console. ✔
 - Lỗi phát hiện khi test và đã sửa (class ZCL_IN_CONT_UPL_V2): XCO chọn vùng từ cột B trả về đủ dòng nhưng mọi ô rỗng → đọc từ cột A như FPT (thêm `col_a`). Thông báo sai template in kèm giá trị D1/J1/B1 đọc được.
 - Lưu ý: cột **Số Container / Số chì trên List lấy từ text header OD (Z006/Z029)**, không lấy từ bảng Z → giá trị B/C trong file chỉ lưu vào bảng Z, không đổi được Container hiển thị (giống FPT).
+
+## Update 19/12/2026 (BA, NINHNH)
+1. **Cột text P..U chỉ nhập ở dòng đầu tiên của mỗi Container** (Phân loại Cont, Ngày giờ vào / đóng xong, Packing list, Ghi chú hàng, Ghi chú Container).
+   - FE `UploadV2.controller.js`: template chỉ điền P..U ở dòng đầu của mỗi Container (Container + Số chì; trống thì theo OD), mô tả dòng 2 ghi rõ; dialog v2 thêm hướng dẫn.
+   - BE `ZCL_IN_CONT_UPL_V2` bước **5b**: dòng sau để trống → lấy theo dòng đầu; dòng sau nhập khác dòng đầu → báo lỗi. Bỏ kiểm tra cũ "P..U giống nhau trong cùng item" ở 6a.
+2. **Nút "Upload File - v2" chìm khi chưa chọn dòng**: `manifest.json` action `UploadV2` đổi `"requiresSelection": true` (giống Print PDF / Upload File của FPT).
+3. Độ dài cột text (bảng FPT `ZTB_IN_CONTAINER`, chưa sửa – chờ BA chốt độ dài): P `kich_thuoc_cout` 20, Q `date_open` 40, R `date_close` 40, S `packing_list` 255, T `note` 255, U `ghichu` 255.
+   Kéo dài được: dữ liệu cũ không mất; ECUS/CO không đọc các cột này; CDS ZI/ZC lấy theo bảng, popup Change dùng `string`. Rủi ro: ô in trên form PDF của FPT có kích thước cố định → cần test in.

@@ -22,6 +22,8 @@ sap.ui.define([
 
 	// Tiêu đề + mô tả cột B..U, theo đúng file BA "Template_Dong_Phoi (Chot).xlsx".
 	// BE kiểm tra dòng 1: cột D = "Outbound Delivery", cột J = "Lần đóng phối" (để chặn chọn nhầm file).
+	// NINHNH - update ngày 19/12/2026 - BA: cột text P..U chỉ cần nhập ở dòng đầu tiên của mỗi Container
+	// (mô tả dòng 2 + file template chỉ điền P..U ở dòng đầu; BE ZCL_IN_CONT_UPL_V2 bước 5b lấy dòng đầu cho cả Container)
 	var COLS = [
 		{ col: "B", head: "Container", desc: "Cột thông tin link từ số OD", width: 16 },
 		{ col: "C", head: "Số chì", desc: "Cột thông tin link từ số OD", width: 14 },
@@ -37,12 +39,12 @@ sap.ui.define([
 		{ col: "M", head: "Số Thùng", desc: "Nhập số thùng\nĐóng phối: các dòng cùng Container + cùng Lần đóng phối điền GIỐNG NHAU\nĐịnh dạng: Number", width: 20 },
 		{ col: "N", head: "Số KG", desc: "Nhập số cân 1 thùng\nĐóng phối: điền giống nhau trong cùng lần\nĐịnh dạng: Number", width: 18 },
 		{ col: "O", head: "Kích thước thùng", desc: "Kích thước thùng\nĐóng phối: điền giống nhau trong cùng lần\nĐịnh dạng: A*B*C\nVD: 123*456*789", width: 18 },
-		{ col: "P", head: "Phân loại Cont", desc: "Nhập thông tin phân loại cont\nĐịnh dạng: Text", width: 14 },
-		{ col: "Q", head: "Ngày, giờ Cont vào nhà máy", desc: "Nhập thông tin ngày giờ\nĐịnh dạng: Text", width: 16 },
-		{ col: "R", head: "Ngày, giờ Cont đóng xong", desc: "Nhập thông tin ngày giờ\nĐịnh dạng: Text", width: 16 },
-		{ col: "S", head: "Packing list", desc: "Nhập thông tin Packing list\nĐịnh dạng: Text", width: 16 },
-		{ col: "T", head: "Ghi chú hàng", desc: "Nhập ghi chú hàng\nĐịnh dạng: Text", width: 16 },
-		{ col: "U", head: "Ghi chú Container", desc: "Nhập ghi chú container\nĐịnh dạng: Text", width: 16 }
+		{ col: "P", head: "Phân loại Cont", desc: "Nhập thông tin phân loại cont\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 14 },
+		{ col: "Q", head: "Ngày, giờ Cont vào nhà máy", desc: "Nhập thông tin ngày giờ\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 16 },
+		{ col: "R", head: "Ngày, giờ Cont đóng xong", desc: "Nhập thông tin ngày giờ\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 16 },
+		{ col: "S", head: "Packing list", desc: "Nhập thông tin Packing list\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 16 },
+		{ col: "T", head: "Ghi chú hàng", desc: "Nhập ghi chú hàng\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 16 },
+		{ col: "U", head: "Ghi chú Container", desc: "Nhập ghi chú container\nChỉ nhập ở DÒNG ĐẦU TIÊN của mỗi Container (các dòng sau để trống)\nĐịnh dạng: Text", width: 16 }
 	];
 
 	// Biến lưu file đã chọn (riêng cho v2, không dùng chung biến của controller FPT)
@@ -212,6 +214,17 @@ sap.ui.define([
 				return String(a.B).localeCompare(String(b.B)) || String(a.C).localeCompare(String(b.C)) ||
 					((a.J || 0) - (b.J || 0)) || String(a.D).localeCompare(String(b.D)) ||
 					String(a.E).localeCompare(String(b.E));
+			});
+
+			// NINHNH - update ngày 19/12/2026 - BA: P..U chỉ ở dòng đầu tiên của mỗi Container (Container + Số chì, trống thì theo OD)
+			// -> các dòng sau để trống (BE lấy theo dòng đầu).
+			var oSeenCont = {};
+			aRows.forEach(function (r) {
+				var sCont = (r.B || r.C) ? (r.B + "/" + r.C) : ("OD " + r.D);
+				if (oSeenCont[sCont]) {
+					["P", "Q", "R", "S", "T", "U"].forEach(function (c) { r[c] = ""; });
+				}
+				oSeenCont[sCont] = true;
 			});
 
 			var wb = new ExcelJS.Workbook();
