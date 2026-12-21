@@ -127,7 +127,6 @@ sap.ui.define([
                     findButtons(oView, "exportExcelButton").forEach(function (oButton) {
                         oButton.setIcon("sap-icon://excel-attachment");
                     });
-                    updateClearButton(that);
                     attachTableDecoration(that, SUM_ENTITY_SET, SUM_GROUPS);
                     attachTableDecoration(that, BATCH_ENTITY_SET, BATCH_GROUPS);
                 }, iDelay);
@@ -141,7 +140,6 @@ sap.ui.define([
                 oTabBar.attachSelect(function (oTabEvent) {
                     if (oTabEvent.getParameter("key") !== BATCH_TAB_KEY && this._aBatchKeys.length) {
                         this._aBatchKeys = [];
-                        updateClearButton(this);
                         rebindBatchTable(oView);
                     }
                 }, this);
@@ -154,7 +152,6 @@ sap.ui.define([
                 oFilterBar.attachSearch(function () {
                     if (this._aBatchKeys.length) {
                         this._aBatchKeys = [];
-                        updateClearButton(this);
                         rebindBatchTable(oView);
                     }
                 }, this);
@@ -185,7 +182,6 @@ sap.ui.define([
         onBeforeRebindTableExtension: function (oEvent) {
             var oSmartTable = oEvent.getSource();
             var oBindingParams = oEvent.getParameter("bindingParams");
-            updateClearButton(this);
             var bSum = getEntitySet(oSmartTable) === SUM_ENTITY_SET;
             // Field không có cột (hoặc user ẩn cột) nhưng cần cho logic → tự thêm vào $select:
             // Criticality = tô đỏ dòng; NumberOfBatches = Key có link sang tab batch không;
@@ -217,11 +213,7 @@ sap.ui.define([
 
         // BA 21/12: bỏ nút "Xem chi tiết batch" — xem batch bằng link ở cột Key (setKeyLink → openBatches)
 
-        clearKeyFilter: function () {
-            this._aBatchKeys = [];
-            updateClearButton(this);
-            rebindBatchTable(this.getView());
-        },
+        // BA 21/12: bỏ nút "Bỏ lọc theo Key" — tab batch tự bỏ lọc Key khi quay về tab Tổng hợp hoặc bấm Go
 
         exportExcel: function () {
             mainExport(this.getView());
@@ -232,7 +224,6 @@ sap.ui.define([
     // Key không có batch (SO item chưa giao) → tab batch trống.
     function openBatches(oController, aKeys) {
         oController._aBatchKeys = aKeys;
-        updateClearButton(oController);
 
         var oView = oController.getView();
         var oTabBar = findTabBar(oView);
@@ -397,14 +388,16 @@ sap.ui.define([
         if (!oTable || !oTable.getColumns || oTable._soflowDecorated) { return; }
         oTable._soflowDecorated = true;
         var fnDecorate = function () {
+            // BA 21/12: cố định cột Key khi cuộn ngang (như freeze trong Excel), cả 2 tab.
+            // Đặt trước decorateTable vì dải nhóm cột phải cắt tại ranh giới cột cố định.
+            if (oTable.setFixedColumnCount && oTable.getFixedColumnCount() !== 1) {
+                oTable.setFixedColumnCount(1);
+                oTable._soflowSignature = null;
+            }
             decorateTable(oTable, aGroups);
             setDocLinks(oTable);
             if (sEntitySet === SUM_ENTITY_SET) {
                 setKeyLink(oController, oTable);
-                // BA 21/12: cố định cột Key khi cuộn ngang (như freeze trong Excel)
-                if (oTable.setFixedColumnCount && oTable.getFixedColumnCount() !== 1) {
-                    oTable.setFixedColumnCount(1);
-                }
                 setAmountWithoutCurrency(oTable);
                 setRowHighlight(oTable);
             }
@@ -582,7 +575,10 @@ sap.ui.define([
         var aColumns = oTable.getColumns().filter(function (oColumn) { return oColumn.getVisible(); });
         if (!aColumns.length) { return; }
 
-        var sSignature = aColumns.map(function (oColumn) { return oColumn.getId(); }).join("|");
+        // Dải nhóm không được vắt qua ranh giới cột cố định (tab batch: Key cố định, dải "Key" phủ 7 cột)
+        // → cắt dải tại đó, phần sau lặp lại tên nhóm.
+        var iFixed = oTable.getFixedColumnCount ? oTable.getFixedColumnCount() : 0;
+        var sSignature = iFixed + ":" + aColumns.map(function (oColumn) { return oColumn.getId(); }).join("|");
         if (oTable._soflowSignature === sSignature) { return; }
         oTable._soflowSignature = sSignature;
 
@@ -590,7 +586,8 @@ sap.ui.define([
         while (i < aColumns.length) {
             var oGroup = getGroup(aGroups, getColumnKey(aColumns[i]));
             var j = i + 1;
-            while (j < aColumns.length && oGroup && getGroup(aGroups, getColumnKey(aColumns[j])) === oGroup) { j++; }
+            while (j < aColumns.length && j !== iFixed && oGroup
+                && getGroup(aGroups, getColumnKey(aColumns[j])) === oGroup) { j++; }
 
             for (var k = i; k < j; k++) {
                 setColumnHeader(aColumns[k], oGroup, k === i ? j - i : 1, k === i);
@@ -619,15 +616,6 @@ sap.ui.define([
         if (oSmartTable) {
             oSmartTable.rebindTable();
         }
-    }
-
-    // "Bỏ lọc theo Key" chỉ ở tab Chi tiết batch khi đang lọc theo Key
-    function updateClearButton(oController) {
-        var oView = oController.getView();
-        var oClear = findButtonsByTab(oView, "clearKeyFilterButton");
-        Object.keys(oClear).forEach(function (sTab) {
-            oClear[sTab].setVisible(sTab === BATCH_TAB_KEY && oController._aBatchKeys.length > 0);
-        });
     }
 
     // Filter + sort để export: lấy từ bảng Tổng hợp nếu đã tải (gồm cả filter trên cột),

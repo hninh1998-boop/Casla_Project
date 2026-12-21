@@ -136,12 +136,6 @@
               "SoFlowSum": {
                 "EntitySet": "SoFlowSum",
                 "Actions": {
-                  "clearKeyFilter": {
-                    "id": "clearKeyFilterButton",
-                    "text": "{{clearKeyFilter}}",
-                    "press": "clearKeyFilter",
-                    "requiresSelection": false
-                  },
                   "exportExcel": {
                     "id": "exportExcelButton",
                     "text": "{{exportExcel}}",
