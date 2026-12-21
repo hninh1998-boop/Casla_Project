@@ -9,9 +9,11 @@ sap.ui.define([
     "sap/m/Text",
     "sap/ui/model/type/Currency",
     "sap/ui/table/RowSettings",
-    "sap/m/HBox"
+    "sap/m/HBox",
+    "sap/m/ActionSheet",
+    "sap/m/Button"
 ], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link, Text, CurrencyType,
-    RowSettings, HBox) {
+    RowSettings, HBox, ActionSheet, Button) {
     'use strict';
 
     // 2 tab của List Report (manifest quickVariantSelectionX)
@@ -74,6 +76,23 @@ sap.ui.define([
 
     // BA 21/12: Key chỉ là link sang tab Chi tiết batch khi dòng đó có batch (Number of batches > 0)
     var BATCH_COUNT_FIELD = "NumberOfBatches";
+
+    // BA 21/12: bấm số chứng từ → mở app chuẩn ở chế độ xem (tab mới), cả 2 tab.
+    // Intent đã thử trên client 100: SalesOrder-display = VA03, OutboundDelivery-displayInWebGUI = VL03N,
+    // Material-postGoodsMovementInWebGUI = MIGO (tự vào A04 Display khi có số + năm chứng từ),
+    // BillingDocument-displayBillingDocument = VF03 (dùng cho cả Pro forma F8 và Billing F2),
+    // AccountingDocument-displayV2 = Display Journal Entries.
+    var MD_DATE_FIELD = "GoodsIssueDate";   // năm chứng từ vật tư = năm của ngày hạch toán xuất kho
+    var DOC_LINKS = {
+        SalesOrder: { semanticObject: "SalesOrder", action: "display", param: "SalesOrder" },
+        OutboundDelivery: { semanticObject: "OutboundDelivery", action: "displayInWebGUI", param: "OutboundDelivery" },
+        MaterialDocument: { semanticObject: "Material", action: "postGoodsMovementInWebGUI", param: "MaterialDocument", withYear: true },
+        ProformaInvoice: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
+        BillingDocument: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
+        // Display Journal Entries cần thêm Company Code + Fiscal Year (2 field ẩn JECompanyCode / JEFiscalYear)
+        JournalEntry: { semanticObject: "AccountingDocument", action: "displayV2", param: "AccountingDocument", withJeKey: true }
+    };
+    var JE_KEY_FIELDS = ["JECompanyCode", "JEFiscalYear"];
 
     // Operator của sap.ui.model.Filter → sign / option của select-option
     var FILTER_OPERATORS = {
@@ -167,17 +186,19 @@ sap.ui.define([
             var oSmartTable = oEvent.getSource();
             var oBindingParams = oEvent.getParameter("bindingParams");
             updateClearButton(this);
-            if (getEntitySet(oSmartTable) === SUM_ENTITY_SET) {
-                // Criticality không có cột trên bảng → phải tự thêm vào $select để tô đỏ dòng
-                var oParams = oBindingParams.parameters = oBindingParams.parameters || {};
-                var aSelect = oParams.select ? oParams.select.split(",") : [];
-                // NumberOfBatches: quyết định Key có link sang tab batch hay không (kể cả khi user ẩn cột đó)
-                if (aSelect.length) {
-                    [CRITICALITY_FIELD, BATCH_COUNT_FIELD].forEach(function (sField) {
-                        if (aSelect.indexOf(sField) < 0) { aSelect.push(sField); }
-                    });
-                    oParams.select = aSelect.join(",");
-                }
+            var bSum = getEntitySet(oSmartTable) === SUM_ENTITY_SET;
+            // Field không có cột (hoặc user ẩn cột) nhưng cần cho logic → tự thêm vào $select:
+            // Criticality = tô đỏ dòng; NumberOfBatches = Key có link sang tab batch không;
+            // GoodsIssueDate = năm chứng từ cho link Material Document → MIGO
+            var oParams = oBindingParams.parameters = oBindingParams.parameters || {};
+            var aSelect = oParams.select ? oParams.select.split(",") : [];
+            if (aSelect.length) {
+                (bSum ? [CRITICALITY_FIELD, BATCH_COUNT_FIELD, MD_DATE_FIELD].concat(JE_KEY_FIELDS) : [MD_DATE_FIELD]).forEach(function (sField) {
+                    if (aSelect.indexOf(sField) < 0) { aSelect.push(sField); }
+                });
+                oParams.select = aSelect.join(",");
+            }
+            if (bSum) {
                 return;
             }
             if (getEntitySet(oSmartTable) !== BATCH_ENTITY_SET) {
@@ -377,6 +398,7 @@ sap.ui.define([
         oTable._soflowDecorated = true;
         var fnDecorate = function () {
             decorateTable(oTable, aGroups);
+            setDocLinks(oTable);
             if (sEntitySet === SUM_ENTITY_SET) {
                 setKeyLink(oController, oTable);
                 // BA 21/12: cố định cột Key khi cuộn ngang (như freeze trong Excel)
@@ -419,6 +441,84 @@ sap.ui.define([
                 visible: "{= !(${" + BATCH_COUNT_FIELD + "} > 0) }"
             }).addStyleClass("soflowKeyText");
             oColumn.setTemplate(new HBox({ items: [oLink, oText] }));
+        });
+    }
+
+    // Cột số chứng từ (DOC_LINKS) → link mở app chuẩn ở tab mới, giữ nguyên báo cáo đang xem
+    function setDocLinks(oTable) {
+        oTable.getColumns().forEach(function (oColumn) {
+            var sKey = getColumnKey(oColumn);
+            var oTarget = DOC_LINKS[sKey];
+            if (!oTarget || oColumn._soflowDocLink) { return; }
+            oColumn._soflowDocLink = true;
+            oColumn.setTemplate(new Link({
+                text: "{" + sKey + "}",
+                wrapping: false,
+                press: function (oEvent) {
+                    var oLink = oEvent.getSource();
+                    var oContext = oLink.getBindingContext();
+                    var sValue = oContext && oContext.getProperty(sKey);
+                    // Một ô có thể có nhiều chứng từ nối bằng ";" (backend join_text) → cho chọn
+                    var aDocs = String(sValue || "").split(";").map(function (s) { return s.trim(); })
+                        .filter(Boolean);
+                    if (!aDocs.length) { return; }
+                    var fnOpen = function (sDoc) {
+                        openStandardApp(oTarget, buildDocParams(oTarget, oContext, sDoc));
+                    };
+                    if (aDocs.length === 1) {
+                        fnOpen(aDocs[0]);
+                        return;
+                    }
+                    new ActionSheet({
+                        placement: "Bottom",
+                        buttons: aDocs.map(function (sDoc) {
+                            return new Button({ text: sDoc, press: function () { fnOpen(sDoc); } });
+                        }),
+                        afterClose: function (oCloseEvent) { oCloseEvent.getSource().destroy(); }
+                    }).openBy(oLink);
+                }
+            }).addStyleClass("soflowDocLink"));
+        });
+    }
+
+    function buildDocParams(oTarget, oContext, sDoc) {
+        var oParams = {};
+        oParams[oTarget.param] = sDoc;
+        if (oTarget.withYear) {
+            var oDate = oContext.getProperty(MD_DATE_FIELD);
+            if (oDate instanceof Date) {
+                oParams.MaterialDocumentYear = String(oDate.getUTCFullYear());
+            }
+        }
+        if (oTarget.withJeKey) {
+            oParams.CompanyCode = oContext.getProperty("JECompanyCode");
+            oParams.FiscalYear = oContext.getProperty("JEFiscalYear");
+        }
+        return oParams;
+    }
+
+    function openStandardApp(oTarget, oParams) {
+        if (!sap.ushell || !sap.ushell.Container) {
+            MessageToast.show("Chỉ mở được app chuẩn khi chạy trong Fiori Launchpad");
+            return;
+        }
+        sap.ushell.Container.getServiceAsync("Navigation").then(function (oNav) {
+            var oIntent = {
+                target: { semanticObject: oTarget.semanticObject, action: oTarget.action },
+                params: oParams
+            };
+            return oNav.isNavigationSupported([oIntent]).then(function (aResult) {
+                if (!aResult[0] || !aResult[0].supported) {
+                    MessageBox.warning("Bạn chưa được phân quyền app chuẩn để xem chứng từ này ("
+                        + oTarget.semanticObject + "-" + oTarget.action + ").");
+                    return;
+                }
+                return oNav.getHref(oIntent).then(function (sHash) {
+                    window.open(window.location.href.split("#")[0] + sHash, "_blank", "noopener");
+                });
+            });
+        }).catch(function () {
+            MessageToast.show("Không mở được app chuẩn");
         });
     }
 
