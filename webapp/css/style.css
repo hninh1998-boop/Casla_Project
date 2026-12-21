@@ -1,49 +1,48 @@
-/* Tab Tổng hợp: màu nhóm cột theo mockup (ZSD_SO_FLOW).
-   Hàng 1 = tên nhóm (nền đậm, chữ trắng), hàng 2 = tên cột (nền nhạt cùng tông).
-   Class gắn vào Label trong ô header (controller decorateSumTable) → tô cả ô bằng :has(). */
+/* Màu nhóm cột theo mockup ZSD_SO_FLOW (bản 21/12), cả 2 tab.
+   Hàng 1 = tên nhóm: nền nhạt, chữ đậm cùng màu nhóm, gạch dưới 2px cùng màu chữ, căn giữa.
+   Hàng 2 = tên cột: nền xám nhạt chung, căn giữa.
+   Class gắn vào Label trong ô header (controller decorateTable) → tô cả ô bằng :has(). */
 
-.sapUiTableHeaderCell:has(.soflowBand) {
-    color: #fff;
-}
-/* Tên nhóm luôn căn trái (không theo căn lề của cột đầu nhóm, vd cột số / ngày căn phải) */
-.sapUiTableHeaderCell:has(.soflowBand) .sapUiTableCellInner {
-    justify-content: flex-start !important;
-    text-align: left !important;
+.sapUiTableHeaderCell:has(.soflowBand) .sapUiTableCellInner,
+.sapUiTableHeaderCell:has(.soflowBand) .sapUiTableCellInner > div,
+.sapUiTableHeaderCell:has(.soflowCol) .sapUiTableCellInner,
+.sapUiTableHeaderCell:has(.soflowCol) .sapUiTableCellInner > div {
+    justify-content: center !important;
+    text-align: center !important;
 }
 .soflowBand.sapMLabel,
 .soflowBand.sapMLabel .sapMLabelTextWrapper {
-    color: #fff !important;
-    font-weight: 700;
+    color: inherit !important;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+.sapUiTableHeaderCell:has(.soflowBand) {
+    border-bottom: 2px solid currentColor !important;
 }
 
-.sapUiTableHeaderCell:has(.soflowBand-key)      { background-color: #16324F !important; }
-.sapUiTableHeaderCell:has(.soflowBand-so)       { background-color: #1F5FA8 !important; }
-.sapUiTableHeaderCell:has(.soflowBand-ob)       { background-color: #1B7F6B !important; }
-.sapUiTableHeaderCell:has(.soflowBand-md)       { background-color: #8A5A00 !important; }
-.sapUiTableHeaderCell:has(.soflowBand-proforma) { background-color: #6B3FA0 !important; }
-.sapUiTableHeaderCell:has(.soflowBand-billing)  { background-color: #A3341C !important; }
+.sapUiTableHeaderCell:has(.soflowBand-key)      { background-color: #E3EAF3 !important; color: #16324F; }
+.sapUiTableHeaderCell:has(.soflowBand-so)       { background-color: #E6F0FB !important; color: #1F5FA8; }
+.sapUiTableHeaderCell:has(.soflowBand-ob)       { background-color: #E2F4EF !important; color: #1B7F6B; }
+.sapUiTableHeaderCell:has(.soflowBand-md)       { background-color: #FBF1DE !important; color: #8A5A00; }
+.sapUiTableHeaderCell:has(.soflowBand-proforma) { background-color: #F0E9F8 !important; color: #6B3FA0; }
+.sapUiTableHeaderCell:has(.soflowBand-billing)  { background-color: #FBE9E5 !important; color: #A3341C; }
 
-/* Cột Key dùng font đơn cách như mockup (cả 2 tab) */
+.sapUiTableHeaderCell:has(.soflowCol) { background-color: #F7F8FA !important; }
+
+/* Cột Key dùng font đơn cách như mockup (cả 2 tab); tab Tổng hợp Key là link xanh gạch chân */
 td[data-sap-ui-colid$="-RowKey"] .sapMText,
 td[data-sap-ui-colid$="-RowKey"] .sapMLnk {
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 12px;
+}
+.soflowKeyLink.sapMLnk {
+    color: #0B5CAD;
+    text-decoration: underline;
 }
 
-/* Tab Chi tiết batch: cột Batch split căn giữa; dòng Tổng (dòng cuối, ghim ở đáy bảng) in đậm, kẻ trên đậm */
+/* Tab Chi tiết batch: cột Batch split căn giữa, "X" đậm màu xanh */
 td[data-sap-ui-colid$="-BatchSplit"] .sapMText {
     text-align: center;
+    font-weight: 600;
+    color: #1F5FA8;
 }
-.soflowBatchTable .sapUiTableRowFirstFixedBottom .sapMText {
-    font-weight: 700;
-}
-.soflowBatchTable .sapUiTableRowFirstFixedBottom td,
-.soflowBatchTable .sapUiTableRowFirstFixedBottom .sapUiTableRowSelectionCell {
-    border-top: 2px solid #1E2A38 !important;
-}
-
-.sapUiTableHeaderCell:has(.soflowCol-key){ background-color: #E3EAF3 !important; }
-.sapUiTableHeaderCell:has(.soflowCol-so)       { background-color: #E6F0FB !important; }
-.sapUiTableHeaderCell:has(.soflowCol-ob)       { background-color: #E2F4EF !important; }
-.sapUiTableHeaderCell:has(.soflowCol-md)       { background-color: #FBF1DE !important; }
-.sapUiTableHeaderCell:has(.soflowCol-proforma) { background-color: #F0E9F8 !important; }
-.sapUiTableHeaderCell:has(.soflowCol-billing)  { background-color: #FBE9E5 !important; }

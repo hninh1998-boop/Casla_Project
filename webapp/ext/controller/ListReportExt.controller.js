@@ -4,8 +4,9 @@ sap.ui.define([
     "sap/m/BusyDialog",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
-    "sap/m/Label"
-], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label) {
+    "sap/m/Label",
+    "sap/m/Link"
+], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link) {
     'use strict';
 
     // 2 tab của List Report (manifest quickVariantSelectionX)
@@ -19,17 +20,18 @@ sap.ui.define([
     // Tên file mặc định khi backend không trả tên
     var DEFAULT_FILE_NAME = "BaoCaoQuanLyDonHangBanDa";
 
-    // Nhóm cột tab Tổng hợp theo mockup / file mẫu (Key | Sale Order | OB | Mat. Doc | Proforma | Billing & JE).
-    // Hàng tiêu đề nhóm + màu: decorateSumTable, màu trong css/style.css (soflowBand-<key>, soflowCol-<key>).
-    var COLUMN_GROUPS = [
+    // Nhóm cột theo mockup (Key | Sale Order | OB | Mat. Doc | Proforma | Billing & JE), cả 2 tab.
+    // Hàng tiêu đề nhóm + màu: decorateTable, màu trong css/style.css (soflowBand-<key>, soflowCol-<key>).
+    // Test 21/12: Planned GI Date thuộc nhóm Outbound Delivery.
+    var SUM_GROUPS = [
         { key: "key", label: "Key", columns: ["RowKey"] },
         { key: "so", label: "Sale Order", columns: ["SalesOrganization", "DistributionChannel", "Division",
             "SoldToPartyDisp", "ShipToPartyDisp", "NotifyParty1", "NotifyParty2", "Payer", "PayerName",
             "DocumentDate", "CustomerReference", "SalesOrder", "SalesOrderItem", "SOMaterial", "SOMaterialName",
             "SOMaterialLongText", "OrderQuantity", "SOUnitPrice", "SONetValue", "SOCurrency", "SalesUnit",
-            "OverallStatusDisp", "RejectionReasonDisp", "PlannedGIDate"] },
-        { key: "ob", label: "Outbound Delivery", columns: ["OutboundDelivery", "OutboundDeliveryItem", "OBMaterial",
-            "OBMaterialName", "OBMaterialLongText", "NumberOfBatches", "DeliveryQuantity"] },
+            "OverallStatusDisp", "RejectionReasonDisp"] },
+        { key: "ob", label: "Outbound Delivery", columns: ["PlannedGIDate", "OutboundDelivery", "OutboundDeliveryItem",
+            "OBMaterial", "OBMaterialName", "OBMaterialLongText", "NumberOfBatches", "DeliveryQuantity"] },
         { key: "md", label: "Material Document", columns: ["GoodsIssueDate", "MaterialDocument",
             "MaterialDocumentItem", "Plant", "StorageLocation", "SignedQuantity"] },
         { key: "proforma", label: "Pro Forma Invoice for Delivery", columns: ["ProformaDate", "ProformaInvoice",
@@ -38,6 +40,14 @@ sap.ui.define([
         { key: "billing", label: "Billing Document and Journal Entry", columns: ["BillingDate", "BillingDocument",
             "InvoicedQuantity", "BillingNetValue", "BillingUnitPrice", "BillingCurrency", "BillingExchRate",
             "JournalEntry", "AmountInCoCode", "Reference", "CommercialInvoice", "SoToKhaiXK", "SoHopDongUyThacXK"] }
+    ];
+    var BATCH_GROUPS = [
+        { key: "key", label: "Key", columns: ["RowKey", "SalesOrder", "SalesOrderItem", "OutboundDelivery",
+            "OutboundDeliveryItem", "OBItemBatch", "BatchSplit"] },
+        { key: "ob", label: "Outbound Delivery", columns: ["Material", "MaterialName", "Batch", "DeliveryQuantity",
+            "SalesUnit"] },
+        { key: "md", label: "Material Document", columns: ["GoodsIssueDate", "MaterialDocument",
+            "MaterialDocumentItem", "Plant", "StorageLocation", "SignedQuantity"] }
     ];
 
     // Operator của sap.ui.model.Filter → sign / option của select-option
@@ -74,7 +84,8 @@ sap.ui.define([
                         oButton.setIcon("sap-icon://excel-attachment");
                     });
                     updateClearButton(that);
-                    attachSumTableDecoration(oView);
+                    attachTableDecoration(that, SUM_ENTITY_SET, SUM_GROUPS);
+                    attachTableDecoration(that, BATCH_ENTITY_SET, BATCH_GROUPS);
                 }, iDelay);
             });
 
@@ -134,7 +145,6 @@ sap.ui.define([
                 return;
             }
             var oBindingParams = oEvent.getParameter("bindingParams");
-            prepareBatchTotalRow(oSmartTable, oBindingParams);
             if (!this._aBatchKeys.length) {
                 return;
             }
@@ -158,19 +168,7 @@ sap.ui.define([
                 MessageToast.show("Vui lòng chọn dòng ở tab Tổng hợp");
                 return;
             }
-            this._aBatchKeys = aKeys;
-            updateClearButton(this);
-
-            var oView = this.getView();
-            var oTabBar = findTabBar(oView);
-            if (oTabBar && oTabBar.getSelectedKey() !== BATCH_TAB_KEY) {
-                var oItem = oTabBar.getItems().filter(function (oTab) {
-                    return oTab.getKey && oTab.getKey() === BATCH_TAB_KEY;
-                })[0];
-                oTabBar.setSelectedKey(BATCH_TAB_KEY);
-                oTabBar.fireSelect({ key: BATCH_TAB_KEY, selectedKey: BATCH_TAB_KEY, item: oItem, selectedItem: oItem });
-            }
-            rebindBatchTable(oView);
+            openBatches(this, aKeys);
             MessageToast.show("Đang xem batch của " + aKeys.length + " dòng đã chọn");
         },
 
@@ -184,6 +182,24 @@ sap.ui.define([
             mainExport(this.getView());
         }
     };
+
+    // Mở tab Chi tiết batch chỉ với các Key đã cho (nút "Xem chi tiết batch" / bấm link Key ở tab Tổng hợp).
+    // Key không có batch (SO item chưa giao) → tab batch trống.
+    function openBatches(oController, aKeys) {
+        oController._aBatchKeys = aKeys;
+        updateClearButton(oController);
+
+        var oView = oController.getView();
+        var oTabBar = findTabBar(oView);
+        if (oTabBar && oTabBar.getSelectedKey() !== BATCH_TAB_KEY) {
+            var oItem = oTabBar.getItems().filter(function (oTab) {
+                return oTab.getKey && oTab.getKey() === BATCH_TAB_KEY;
+            })[0];
+            oTabBar.setSelectedKey(BATCH_TAB_KEY);
+            oTabBar.fireSelect({ key: BATCH_TAB_KEY, selectedKey: BATCH_TAB_KEY, item: oItem, selectedItem: oItem });
+        }
+        rebindBatchTable(oView);
+    }
 
 
     //////////////////////////////////////////////////////////////////////////
@@ -324,23 +340,48 @@ sap.ui.define([
     }
 
     //////////////////////////////////////////////////////////////////////////
-    // Màu nhóm cột tab Tổng hợp (giống mockup)
+    // Màu nhóm cột 2 tab (giống mockup) + Key ở tab Tổng hợp là link sang tab Chi tiết batch
     //
     // GridTable hỗ trợ header nhiều tầng: column.multiLabels + column.headerSpan.
     // Tầng 1 = tên nhóm, gộp các cột liền nhau cùng nhóm; tầng 2 = tên cột.
     // User có thể ẩn / đổi thứ tự cột (personalization, variant) → mỗi lần bảng render lại thì
     // tính lại theo thứ tự cột đang hiện; chỉ sửa khi thứ tự đổi để không render lặp.
-    function attachSumTableDecoration(oView) {
-        var oSmartTable = findSmartTable(oView, SUM_ENTITY_SET);
+    function attachTableDecoration(oController, sEntitySet, aGroups) {
+        var oSmartTable = findSmartTable(oController.getView(), sEntitySet);
         var oTable = oSmartTable && oSmartTable.getTable();
         if (!oTable || !oTable.getColumns || oTable._soflowDecorated) { return; }
         oTable._soflowDecorated = true;
+        var fnDecorate = function () {
+            decorateTable(oTable, aGroups);
+            if (sEntitySet === SUM_ENTITY_SET) {
+                setKeyLink(oController, oTable);
+            }
+        };
         oTable.addEventDelegate({
             onAfterRendering: function () {
-                setTimeout(function () { decorateSumTable(oTable); }, 0);
+                setTimeout(fnDecorate, 0);
             }
         });
-        decorateSumTable(oTable);
+        fnDecorate();
+    }
+
+    // Test 21/12: bấm Key ở tab Tổng hợp → mở tab Chi tiết batch của Key đó
+    function setKeyLink(oController, oTable) {
+        oTable.getColumns().forEach(function (oColumn) {
+            if (getColumnKey(oColumn) !== "RowKey" || oColumn._soflowLink) { return; }
+            oColumn._soflowLink = true;
+            oColumn.setTemplate(new Link({
+                text: "{RowKey}",
+                wrapping: false,
+                press: function (oEvent) {
+                    var oContext = oEvent.getSource().getBindingContext();
+                    var sKey = oContext && oContext.getProperty("RowKey");
+                    if (sKey) {
+                        openBatches(oController, [sKey]);
+                    }
+                }
+            }).addStyleClass("soflowKeyLink"));
+        });
     }
 
     function getColumnKey(oColumn) {
@@ -351,9 +392,9 @@ sap.ui.define([
         return oColumn.getId().split("-").pop();
     }
 
-    function getGroup(sColumnKey) {
-        for (var i = 0; i < COLUMN_GROUPS.length; i++) {
-            if (COLUMN_GROUPS[i].columns.indexOf(sColumnKey) >= 0) { return COLUMN_GROUPS[i]; }
+    function getGroup(aGroups, sColumnKey) {
+        for (var i = 0; i < aGroups.length; i++) {
+            if (aGroups[i].columns.indexOf(sColumnKey) >= 0) { return aGroups[i]; }
         }
         return null;
     }
@@ -365,7 +406,7 @@ sap.ui.define([
         return aMulti.length ? aMulti[aMulti.length - 1].getText() : "";
     }
 
-    function decorateSumTable(oTable) {
+    function decorateTable(oTable, aGroups) {
         if (oTable.bIsDestroyed) { return; }
         var aColumns = oTable.getColumns().filter(function (oColumn) { return oColumn.getVisible(); });
         if (!aColumns.length) { return; }
@@ -376,9 +417,9 @@ sap.ui.define([
 
         var i = 0;
         while (i < aColumns.length) {
-            var oGroup = getGroup(getColumnKey(aColumns[i]));
+            var oGroup = getGroup(aGroups, getColumnKey(aColumns[i]));
             var j = i + 1;
-            while (j < aColumns.length && oGroup && getGroup(getColumnKey(aColumns[j])) === oGroup) { j++; }
+            while (j < aColumns.length && oGroup && getGroup(aGroups, getColumnKey(aColumns[j])) === oGroup) { j++; }
 
             for (var k = i; k < j; k++) {
                 setColumnHeader(aColumns[k], oGroup, k === i ? j - i : 1, k === i);
@@ -400,33 +441,6 @@ sap.ui.define([
         oColumn.addMultiLabel(oBand);
         oColumn.addMultiLabel(oLabel);
         oColumn.setHeaderSpan([iSpan, 1]);
-    }
-
-    //////////////////////////////////////////////////////////////////////////
-    // Dòng "Tổng" của tab Chi tiết batch (giống mockup)
-    //
-    // Backend (zcl_ce_soflow_da) luôn trả thêm 1 dòng RowKey = "Tổng" ở cuối kết quả (sau sort),
-    // cộng Qty giao (batch) + Qty xuất của các dòng đã lọc; số dòng kèm data tính cả dòng này.
-    // → ghim dòng cuối ở đáy bảng (fixedBottomRowCount) và tiêu đề bảng hiện số dòng thật (bỏ dòng Tổng).
-    function prepareBatchTotalRow(oSmartTable, oBindingParams) {
-        var oTable = oSmartTable.getTable();
-        if (oTable && oTable.setFixedBottomRowCount && oTable.getFixedBottomRowCount() !== 1) {
-            oTable.setFixedBottomRowCount(1);
-            oTable.addStyleClass("soflowBatchTable");
-        }
-        if (oSmartTable._soflowHeader === undefined) {
-            oSmartTable._soflowHeader = oSmartTable.getHeader() || "";
-            oSmartTable.setShowRowCount(false);
-        }
-        oBindingParams.events = oBindingParams.events || {};
-        var fnOrig = oBindingParams.events.dataReceived;
-        oBindingParams.events.dataReceived = function (oEvent) {
-            if (fnOrig) { fnOrig.apply(this, arguments); }
-            var oBinding = oEvent.getSource();
-            var iLength = oBinding && oBinding.getLength ? oBinding.getLength() : 0;
-            var iRows = iLength > 0 ? iLength - 1 : 0;
-            oSmartTable.setHeader(oSmartTable._soflowHeader + " (" + iRows + ")");
-        };
     }
 
     function rebindBatchTable(oView) {
