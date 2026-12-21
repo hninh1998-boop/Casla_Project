@@ -8,9 +8,10 @@ sap.ui.define([
     "sap/m/Link",
     "sap/m/Text",
     "sap/ui/model/type/Currency",
-    "sap/ui/table/RowSettings"
+    "sap/ui/table/RowSettings",
+    "sap/m/HBox"
 ], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link, Text, CurrencyType,
-    RowSettings) {
+    RowSettings, HBox) {
     'use strict';
 
     // 2 tab của List Report (manifest quickVariantSelectionX)
@@ -71,6 +72,9 @@ sap.ui.define([
     // Outbound Delivery nhưng chưa đủ Material Document / Billing / Journal Entry → tô đỏ đầu dòng.
     var CRITICALITY_FIELD = "Criticality";
 
+    // BA 21/12: Key chỉ là link sang tab Chi tiết batch khi dòng đó có batch (Number of batches > 0)
+    var BATCH_COUNT_FIELD = "NumberOfBatches";
+
     // Operator của sap.ui.model.Filter → sign / option của select-option
     var FILTER_OPERATORS = {
         EQ: { sign: "I", option: "EQ" },
@@ -91,7 +95,7 @@ sap.ui.define([
 
     return {
         onInit: function () {
-            // Key đang lọc trên tab Chi tiết batch (từ nút "Xem chi tiết batch")
+            // Key đang lọc trên tab Chi tiết batch (từ link Key ở tab Tổng hợp)
             this._aBatchKeys = [];
         },
 
@@ -167,8 +171,11 @@ sap.ui.define([
                 // Criticality không có cột trên bảng → phải tự thêm vào $select để tô đỏ dòng
                 var oParams = oBindingParams.parameters = oBindingParams.parameters || {};
                 var aSelect = oParams.select ? oParams.select.split(",") : [];
-                if (aSelect.length && aSelect.indexOf(CRITICALITY_FIELD) < 0) {
-                    aSelect.push(CRITICALITY_FIELD);
+                // NumberOfBatches: quyết định Key có link sang tab batch hay không (kể cả khi user ẩn cột đó)
+                if (aSelect.length) {
+                    [CRITICALITY_FIELD, BATCH_COUNT_FIELD].forEach(function (sField) {
+                        if (aSelect.indexOf(sField) < 0) { aSelect.push(sField); }
+                    });
                     oParams.select = aSelect.join(",");
                 }
                 return;
@@ -187,21 +194,7 @@ sap.ui.define([
             }));
         },
 
-        // Tab Tổng hợp → chọn dòng → mở tab Chi tiết batch chỉ với các Key đó
-        showBatches: function () {
-            var aContexts = this.extensionAPI.getSelectedContexts() || [];
-            var aKeys = aContexts.map(function (oContext) {
-                return oContext.getProperty("RowKey");
-            }).filter(function (sKey, iIndex, aAll) {
-                return sKey && aAll.indexOf(sKey) === iIndex;
-            });
-            if (!aKeys.length) {
-                MessageToast.show("Vui lòng chọn dòng ở tab Tổng hợp");
-                return;
-            }
-            openBatches(this, aKeys);
-            MessageToast.show("Đang xem batch của " + aKeys.length + " dòng đã chọn");
-        },
+        // BA 21/12: bỏ nút "Xem chi tiết batch" — xem batch bằng link ở cột Key (setKeyLink → openBatches)
 
         clearKeyFilter: function () {
             this._aBatchKeys = [];
@@ -214,7 +207,7 @@ sap.ui.define([
         }
     };
 
-    // Mở tab Chi tiết batch chỉ với các Key đã cho (nút "Xem chi tiết batch" / bấm link Key ở tab Tổng hợp).
+    // Mở tab Chi tiết batch chỉ với các Key đã cho (bấm link Key ở tab Tổng hợp).
     // Key không có batch (SO item chưa giao) → tab batch trống.
     function openBatches(oController, aKeys) {
         oController._aBatchKeys = aKeys;
@@ -407,9 +400,11 @@ sap.ui.define([
         oTable.getColumns().forEach(function (oColumn) {
             if (getColumnKey(oColumn) !== "RowKey" || oColumn._soflowLink) { return; }
             oColumn._soflowLink = true;
-            oColumn.setTemplate(new Link({
+            // Có batch → link mở tab Chi tiết batch; không có batch → chữ thường
+            var oLink = new Link({
                 text: "{RowKey}",
                 wrapping: false,
+                visible: "{= ${" + BATCH_COUNT_FIELD + "} > 0 }",
                 press: function (oEvent) {
                     var oContext = oEvent.getSource().getBindingContext();
                     var sKey = oContext && oContext.getProperty("RowKey");
@@ -417,7 +412,13 @@ sap.ui.define([
                         openBatches(oController, [sKey]);
                     }
                 }
-            }).addStyleClass("soflowKeyLink"));
+            }).addStyleClass("soflowKeyLink");
+            var oText = new Text({
+                text: "{RowKey}",
+                wrapping: false,
+                visible: "{= !(${" + BATCH_COUNT_FIELD + "} > 0) }"
+            }).addStyleClass("soflowKeyText");
+            oColumn.setTemplate(new HBox({ items: [oLink, oText] }));
         });
     }
 
@@ -520,14 +521,10 @@ sap.ui.define([
         }
     }
 
-    // "Xem chi tiết batch" chỉ ở tab Tổng hợp; "Bỏ lọc theo Key" chỉ ở tab Chi tiết batch khi đang lọc theo Key
+    // "Bỏ lọc theo Key" chỉ ở tab Chi tiết batch khi đang lọc theo Key
     function updateClearButton(oController) {
         var oView = oController.getView();
-        var oShow = findButtonsByTab(oView, "showBatchesButton");
         var oClear = findButtonsByTab(oView, "clearKeyFilterButton");
-        Object.keys(oShow).forEach(function (sTab) {
-            oShow[sTab].setVisible(sTab !== BATCH_TAB_KEY);
-        });
         Object.keys(oClear).forEach(function (sTab) {
             oClear[sTab].setVisible(sTab === BATCH_TAB_KEY && oController._aBatchKeys.length > 0);
         });

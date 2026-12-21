@@ -136,12 +136,6 @@
               "SoFlowSum": {
                 "EntitySet": "SoFlowSum",
                 "Actions": {
-                  "showBatches": {
-                    "id": "showBatchesButton",
-                    "text": "{{showBatches}}",
-                    "press": "showBatches",
-                    "requiresSelection": true
-                  },
                   "clearKeyFilter": {
                     "id": "clearKeyFilterButton",
                     "text": "{{clearKeyFilter}}",

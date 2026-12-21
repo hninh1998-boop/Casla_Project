@@ -40,6 +40,13 @@ td[data-sap-ui-colid$="-RowKey"] .sapMLnk {
     text-decoration: underline;
 }
 
+/* Key không có batch: chữ thường (không link), cùng phông với link */
+.soflowKeyText.sapMText {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    color: #1E2A38;
+}
+
 /* Tab Chi tiết batch: cột Batch split căn giữa, "X" đậm màu xanh */
 td[data-sap-ui-colid$="-BatchSplit"] .sapMText {
     text-align: center;
