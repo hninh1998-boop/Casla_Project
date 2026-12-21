@@ -79,14 +79,16 @@ sap.ui.define([
 
     // BA 21/12: bấm số chứng từ → mở app chuẩn ở chế độ xem (tab mới), cả 2 tab.
     // Intent đã thử trên client 100: SalesOrder-display = VA03, OutboundDelivery-displayInWebGUI = VL03N,
-    // Material-postGoodsMovementInWebGUI = MIGO (tự vào A04 Display khi có số + năm chứng từ),
+    // MaterialMovement-displayFactSheet = Material Documents Overview (xem chứng từ vật tư, cần số + năm),
     // BillingDocument-displayBillingDocument = VF03 (dùng cho cả Pro forma F8 và Billing F2),
     // AccountingDocument-displayV2 = Display Journal Entries.
     var MD_DATE_FIELD = "GoodsIssueDate";   // năm chứng từ vật tư = năm của ngày hạch toán xuất kho
     var DOC_LINKS = {
         SalesOrder: { semanticObject: "SalesOrder", action: "display", param: "SalesOrder" },
         OutboundDelivery: { semanticObject: "OutboundDelivery", action: "displayInWebGUI", param: "OutboundDelivery" },
-        MaterialDocument: { semanticObject: "Material", action: "postGoodsMovementInWebGUI", param: "MaterialDocument", withYear: true },
+        // MIGO (Material-postGoodsMovementInWebGUI) nhớ thao tác lần trước của user (A03 Cancellation…), không ép A04
+        // được qua tham số → dùng app chuẩn Material Documents Overview, luôn chỉ xem (BA 21/12)
+        MaterialDocument: { semanticObject: "MaterialMovement", action: "displayFactSheet", param: "MaterialDocument", withYear: true },
         ProformaInvoice: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
         BillingDocument: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
         // Display Journal Entries cần thêm Company Code + Fiscal Year (2 field ẩn JECompanyCode / JEFiscalYear)
