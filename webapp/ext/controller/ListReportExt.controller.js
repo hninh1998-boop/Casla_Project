@@ -386,6 +386,10 @@ sap.ui.define([
             decorateTable(oTable, aGroups);
             if (sEntitySet === SUM_ENTITY_SET) {
                 setKeyLink(oController, oTable);
+                // BA 21/12: cố định cột Key khi cuộn ngang (như freeze trong Excel)
+                if (oTable.setFixedColumnCount && oTable.getFixedColumnCount() !== 1) {
+                    oTable.setFixedColumnCount(1);
+                }
                 setAmountWithoutCurrency(oTable);
                 setRowHighlight(oTable);
             }
