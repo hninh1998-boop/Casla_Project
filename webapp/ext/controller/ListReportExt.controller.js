@@ -401,6 +401,8 @@ sap.ui.define([
                 setAmountWithoutCurrency(oTable);
                 setRowHighlight(oTable);
             }
+            // BA 21/12: ô số = 0 → để trống (giống Excel), cả 2 tab; chạy sau setAmountWithoutCurrency
+            setZeroBlank(oTable);
         };
         oTable.addEventDelegate({
             onAfterRendering: function () {
@@ -512,6 +514,42 @@ sap.ui.define([
             });
         }).catch(function () {
             MessageToast.show("Không mở được app chuẩn");
+        });
+    }
+
+    // Cột số (Edm.Decimal / Int...) có giá trị 0 → ô trống. Giữ nguyên type + formatter của template,
+    // chỉ bọc thêm 1 formatter: chuỗi đã định dạng không có chữ số 1-9 (0, 0.000, 0,00) → "".
+    function setZeroBlank(oTable) {
+        var oModel = oTable.getModel();
+        var oMeta = oModel && oModel.getServiceMetadata && oModel.getServiceMetadata();
+        var oBinding = oTable.getBinding("rows");
+        if (!oMeta || !oBinding) { return; }
+        var sEntitySet = oBinding.getPath().replace("/", "");
+        var oTypes = {};
+        oMeta.dataServices.schema.forEach(function (oSchema) {
+            (oSchema.entityType || []).forEach(function (oType) {
+                if (oType.name !== sEntitySet + "Type") { return; }
+                (oType.property || []).forEach(function (oProp) { oTypes[oProp.name] = oProp.type; });
+            });
+        });
+        oTable.getColumns().forEach(function (oColumn) {
+            var sKey = getColumnKey(oColumn);
+            if (oColumn._soflowZero || !/Decimal|Double|Single|Int|Byte/.test(oTypes[sKey] || "")) { return; }
+            var oTemplate = oColumn.getTemplate();
+            var oInfo = oTemplate && oTemplate.getBindingInfo && oTemplate.getBindingInfo("text");
+            if (!oInfo || !oInfo.parts) { return; }
+            oColumn._soflowZero = true;
+            var fnOriginal = oInfo.formatter;
+            var oNew = oTemplate.clone();
+            oNew.bindProperty("text", {
+                parts: oInfo.parts.map(function (oPart) { return { path: oPart.path, type: oPart.type }; }),
+                type: oInfo.type,
+                formatter: function () {
+                    var vText = fnOriginal ? fnOriginal.apply(this, arguments) : arguments[0];
+                    return vText === null || vText === undefined || !/[1-9]/.test(String(vText)) ? "" : vText;
+                }
+            });
+            oColumn.setTemplate(oNew);
         });
     }
 
