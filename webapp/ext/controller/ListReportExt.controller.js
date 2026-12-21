@@ -5,8 +5,12 @@ sap.ui.define([
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
     "sap/m/Label",
-    "sap/m/Link"
-], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link) {
+    "sap/m/Link",
+    "sap/m/Text",
+    "sap/ui/model/type/Currency",
+    "sap/ui/table/RowSettings"
+], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link, Text, CurrencyType,
+    RowSettings) {
     'use strict';
 
     // 2 tab của List Report (manifest quickVariantSelectionX)
@@ -49,6 +53,22 @@ sap.ui.define([
         { key: "md", label: "Material Document", columns: ["GoodsIssueDate", "MaterialDocument",
             "MaterialDocumentItem", "Plant", "StorageLocation", "SignedQuantity"] }
     ];
+
+    // Test 21/12 (2): cột tiền tab Tổng hợp chỉ hiện số, không kèm mã tiền phía sau (đã có cột Currency riêng).
+    // Cột số tiền → cột loại tiền dùng để lấy đúng số lẻ (VND 0 số lẻ, USD 2 số lẻ).
+    var AMOUNT_COLUMNS = {
+        SOUnitPrice: "SOCurrency",
+        SONetValue: "SOCurrency",
+        ProformaUnitPrice: "ProformaCurrency",
+        ProformaNetValue: "ProformaCurrency",
+        BillingUnitPrice: "BillingCurrency",
+        BillingNetValue: "BillingCurrency",
+        AmountInCoCode: "CompanyCodeCurrency"
+    };
+
+    // Cảnh báo đỏ (giống app Quản lý đơn hàng bán - Túi): backend trả Criticality = 1 cho dòng đã có
+    // Outbound Delivery nhưng chưa đủ Material Document / Billing / Journal Entry → tô đỏ đầu dòng.
+    var CRITICALITY_FIELD = "Criticality";
 
     // Operator của sap.ui.model.Filter → sign / option của select-option
     var FILTER_OPERATORS = {
@@ -140,11 +160,21 @@ sap.ui.define([
         // Tab Chi tiết batch: thêm điều kiện RowKey của các dòng đã chọn ở tab Tổng hợp
         onBeforeRebindTableExtension: function (oEvent) {
             var oSmartTable = oEvent.getSource();
+            var oBindingParams = oEvent.getParameter("bindingParams");
             updateClearButton(this);
+            if (getEntitySet(oSmartTable) === SUM_ENTITY_SET) {
+                // Criticality không có cột trên bảng → phải tự thêm vào $select để tô đỏ dòng
+                var oParams = oBindingParams.parameters = oBindingParams.parameters || {};
+                var aSelect = oParams.select ? oParams.select.split(",") : [];
+                if (aSelect.length && aSelect.indexOf(CRITICALITY_FIELD) < 0) {
+                    aSelect.push(CRITICALITY_FIELD);
+                    oParams.select = aSelect.join(",");
+                }
+                return;
+            }
             if (getEntitySet(oSmartTable) !== BATCH_ENTITY_SET) {
                 return;
             }
-            var oBindingParams = oEvent.getParameter("bindingParams");
             if (!this._aBatchKeys.length) {
                 return;
             }
@@ -355,6 +385,8 @@ sap.ui.define([
             decorateTable(oTable, aGroups);
             if (sEntitySet === SUM_ENTITY_SET) {
                 setKeyLink(oController, oTable);
+                setAmountWithoutCurrency(oTable);
+                setRowHighlight(oTable);
             }
         };
         oTable.addEventDelegate({
@@ -382,6 +414,39 @@ sap.ui.define([
                 }
             }).addStyleClass("soflowKeyLink"));
         });
+    }
+
+    // Cột tiền: chỉ hiện số (định dạng theo số lẻ của loại tiền), bỏ mã tiền phía sau
+    function setAmountWithoutCurrency(oTable) {
+        oTable.getColumns().forEach(function (oColumn) {
+            var sKey = getColumnKey(oColumn);
+            var sCurrency = AMOUNT_COLUMNS[sKey];
+            if (!sCurrency || oColumn._soflowAmount) { return; }
+            oColumn._soflowAmount = true;
+            oColumn.setTemplate(new Text({
+                wrapping: false,
+                textAlign: "End",
+                text: {
+                    parts: [{ path: sKey }, { path: sCurrency }],
+                    type: new CurrencyType({ showMeasure: false }),
+                    formatOptions: { showMeasure: false }
+                }
+            }));
+        });
+    }
+
+    // Dòng có Criticality = 1 → thanh đỏ đầu dòng (row highlight "Error")
+    function setRowHighlight(oTable) {
+        if (!oTable.setRowSettingsTemplate || oTable._soflowHighlight) { return; }
+        oTable._soflowHighlight = true;
+        oTable.setRowSettingsTemplate(new RowSettings({
+            highlight: {
+                path: CRITICALITY_FIELD,
+                formatter: function (vValue) {
+                    return Number(vValue) === 1 ? "Error" : "None";
+                }
+            }
+        }));
     }
 
     function getColumnKey(oColumn) {
