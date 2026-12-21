@@ -32,11 +32,11 @@ sap.ui.define([
         { key: "so", label: "Sale Order", columns: ["SalesOrganization", "DistributionChannel", "Division",
             "SoldToPartyDisp", "ShipToPartyDisp", "NotifyParty1", "NotifyParty2", "Payer", "PayerName",
             "DocumentDate", "CustomerReference", "SalesOrder", "SalesOrderItem", "SOMaterial", "SOMaterialName",
-            "SOMaterialLongText", "OrderQuantity", "SOUnitPrice", "SONetValue", "SOCurrency",
+            "SOMaterialLongText", "OrderQuantity", "SOUnitPrice", "SONetValue", "SOCurrency", "SalesUnit",
             "OverallStatusDisp", "RejectionReasonDisp"] },
-        // Mockup (2): 7 cột SO theo FS (Material … Currency) không hiện mặc định; Sales Unit thuộc nhóm OD
+        // Sales Unit của SO nằm sau Currency (FS); nhóm OD có thêm Sales Unit của dòng giao hàng (mockup 2)
         { key: "ob", label: "Outbound Delivery", columns: ["PlannedGIDate", "OutboundDelivery", "OutboundDeliveryItem",
-            "OBMaterial", "OBMaterialName", "OBMaterialLongText", "NumberOfBatches", "DeliveryQuantity", "SalesUnit"] },
+            "OBMaterial", "OBMaterialName", "OBMaterialLongText", "NumberOfBatches", "DeliveryQuantity", "OBSalesUnit"] },
         { key: "md", label: "Material Document", columns: ["GoodsIssueDate", "MaterialDocument",
             "MaterialDocumentItem", "Plant", "StorageLocation", "SignedQuantity"] },
         { key: "proforma", label: "Pro Forma Invoice for Delivery", columns: ["ProformaDate", "ProformaInvoice",
