@@ -79,16 +79,15 @@ sap.ui.define([
 
     // BA 21/12: bấm số chứng từ → mở app chuẩn ở chế độ xem (tab mới), cả 2 tab.
     // Intent đã thử trên client 100: SalesOrder-display = VA03, OutboundDelivery-displayInWebGUI = VL03N,
-    // MaterialMovement-displayFactSheet = Material Documents Overview (xem chứng từ vật tư, cần số + năm),
+    // Material-postGoodsMovementInWebGUI = MIGO (mở A04 Display qua 2 bước, xem openMigoDisplay),
     // BillingDocument-displayBillingDocument = VF03 (dùng cho cả Pro forma F8 và Billing F2),
     // AccountingDocument-displayV2 = Display Journal Entries.
     var MD_DATE_FIELD = "GoodsIssueDate";   // năm chứng từ vật tư = năm của ngày hạch toán xuất kho
     var DOC_LINKS = {
         SalesOrder: { semanticObject: "SalesOrder", action: "display", param: "SalesOrder" },
         OutboundDelivery: { semanticObject: "OutboundDelivery", action: "displayInWebGUI", param: "OutboundDelivery" },
-        // MIGO (Material-postGoodsMovementInWebGUI) nhớ thao tác lần trước của user (A03 Cancellation…), không ép A04
-        // được qua tham số → dùng app chuẩn Material Documents Overview, luôn chỉ xem (BA 21/12)
-        MaterialDocument: { semanticObject: "MaterialMovement", action: "displayFactSheet", param: "MaterialDocument", withYear: true },
+        // BA 22/12: Material Document → MIGO ở A04 Display (không dùng Material Documents Overview nữa)
+        MaterialDocument: { semanticObject: "Material", action: "postGoodsMovementInWebGUI", param: "MaterialDocument", withYear: true, migoDisplay: true },
         ProformaInvoice: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
         BillingDocument: { semanticObject: "BillingDocument", action: "displayBillingDocument", param: "BillingDocument" },
         // Display Journal Entries cần thêm Company Code + Fiscal Year (2 field ẩn JECompanyCode / JEFiscalYear)
@@ -510,6 +509,9 @@ sap.ui.define([
                         + oTarget.semanticObject + "-" + oTarget.action + ").");
                     return;
                 }
+                if (oTarget.migoDisplay) {
+                    return openMigoDisplay(oNav, oTarget, oParams);
+                }
                 return oNav.getHref(oIntent).then(function (sHash) {
                     window.open(window.location.href.split("#")[0] + sHash, "_blank", "noopener");
                 });
@@ -517,6 +519,61 @@ sap.ui.define([
         }).catch(function () {
             MessageToast.show("Không mở được app chuẩn");
         });
+    }
+
+    // MIGO nhớ thao tác lần trước của từng user (vd A03 Cancellation) và bỏ qua GODYNPRO-ACTION khi chạy OK_GO,
+    // nên muốn luôn vào A04 Display phải đi 2 bước (đã thử trên client 100, 22/12):
+    //   Bước 1: mở MIGO với mã lệnh MIGO_OK_ACTION + A04 + R02 → MIGO chuyển sang A04, số chứng từ điền sẵn
+    //           nhưng chưa nạp; MIGO nhớ luôn A04.
+    //   Bước 2: khi màn hình bước 1 đã hiện (ô nhập có đúng số chứng từ) → gọi lại chỉ với số + năm chứng từ
+    //           → MIGO nạp chứng từ ở A04.
+    // Tab mới cùng origin với báo cáo nên đọc được nội dung để biết bước 1 xong. Không đọc được / quá thời gian
+    // → dừng ở bước 1 (A04, số điền sẵn, user nhấn Enter) — không bao giờ rơi về thao tác cũ.
+    function openMigoDisplay(oNav, oTarget, oParams) {
+        var oTargetDef = { semanticObject: oTarget.semanticObject, action: oTarget.action };
+        var oStep1 = Object.assign({}, oParams, {
+            "GODYNPRO-ACTION": "A04",
+            "GODYNPRO-REFDOC": "R02",
+            "DYNP_OKCODE": "MIGO_OK_ACTION"
+        });
+        var sDoc = String(oParams[oTarget.param]);
+        return Promise.all([
+            oNav.getHref({ target: oTargetDef, params: oStep1 }),
+            oNav.getHref({ target: oTargetDef, params: oParams })
+        ]).then(function (aHash) {
+            var oWindow = window.open(window.location.href.split("#")[0] + aHash[0], "_blank");
+            if (!oWindow) { return; }
+            var iTries = 0;
+            var iTimer = setInterval(function () {
+                iTries++;
+                try {
+                    if (oWindow.closed || iTries > 100) {
+                        clearInterval(iTimer);
+                        return;
+                    }
+                    if (migoScreenShowsDoc(oWindow.document, sDoc)) {
+                        clearInterval(iTimer);
+                        oWindow.location.hash = aHash[1];
+                    }
+                } catch (e) {
+                    clearInterval(iTimer);
+                }
+            }, 300);
+        });
+    }
+
+    // Màn hình MIGO (WebGUI chạy trong iframe của launchpad) đã hiện và có ô nhập mang đúng số chứng từ
+    function migoScreenShowsDoc(oDocument, sDoc) {
+        var aFrames = oDocument.querySelectorAll("iframe");
+        for (var i = 0; i < aFrames.length; i++) {
+            var oFrameDoc = aFrames[i].contentDocument;
+            if (!oFrameDoc) { continue; }
+            var aInputs = oFrameDoc.querySelectorAll("input");
+            for (var j = 0; j < aInputs.length; j++) {
+                if (aInputs[j].value === sDoc) { return true; }
+            }
+        }
+        return false;
     }
 
     // Cột số (Edm.Decimal / Int...) có giá trị 0 → ô trống. Giữ nguyên type + formatter của template,
