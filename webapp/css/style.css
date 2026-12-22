@@ -10,6 +10,12 @@
     justify-content: center !important;
     text-align: center !important;
 }
+/* Tên cột dài xuống 2 dòng (Sales Organization, Distribution Channel...): bảng tự gắn style text-align: left
+   vào Label mỗi lần vẽ → phải !important thì từng dòng chữ mới căn giữa. */
+.soflowCol.sapMLabel,
+.soflowCol.sapMLabel .sapMLabelTextWrapper {
+    text-align: center !important;
+}
 .soflowBand.sapMLabel,
 .soflowBand.sapMLabel .sapMLabelTextWrapper {
     color: inherit !important;
