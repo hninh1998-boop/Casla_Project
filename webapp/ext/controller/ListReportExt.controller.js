@@ -523,12 +523,11 @@ sap.ui.define([
 
     // MIGO nhớ thao tác lần trước của từng user (vd A03 Cancellation) và bỏ qua GODYNPRO-ACTION khi chạy OK_GO,
     // nên muốn luôn vào A04 Display phải đi 2 bước (đã thử trên client 100, 22/12):
-    //   Bước 1: mở MIGO với mã lệnh MIGO_OK_ACTION + A04 + R02 → MIGO chuyển sang A04, số chứng từ điền sẵn
-    //           nhưng chưa nạp; MIGO nhớ luôn A04.
-    //   Bước 2: khi màn hình bước 1 đã hiện (ô nhập có đúng số chứng từ) → gọi lại chỉ với số + năm chứng từ
-    //           → MIGO nạp chứng từ ở A04.
+    //   Bước 1: mở MIGO với mã lệnh MIGO_OK_ACTION + A04 + R02 → MIGO chuyển sang A04 nhưng chưa nạp chứng từ
+    //           (số chứng từ chỉ điền sẵn nếu thao tác trước cũng dùng R02; từ A01/R01 PO… thì ô này trống).
+    //   Bước 2: khi ô thao tác của MIGO đã là A04 → gọi lại chỉ với số + năm chứng từ → MIGO nạp chứng từ ở A04.
     // Tab mới cùng origin với báo cáo nên đọc được nội dung để biết bước 1 xong. Không đọc được / quá thời gian
-    // → dừng ở bước 1 (A04, số điền sẵn, user nhấn Enter) — không bao giờ rơi về thao tác cũ.
+    // → dừng ở bước 1 (A04, user tự nhập số / nhấn Enter) — không bao giờ rơi về thao tác cũ.
     function openMigoDisplay(oNav, oTarget, oParams) {
         var oTargetDef = { semanticObject: oTarget.semanticObject, action: oTarget.action };
         var oStep1 = Object.assign({}, oParams, {
@@ -536,7 +535,6 @@ sap.ui.define([
             "GODYNPRO-REFDOC": "R02",
             "DYNP_OKCODE": "MIGO_OK_ACTION"
         });
-        var sDoc = String(oParams[oTarget.param]);
         return Promise.all([
             oNav.getHref({ target: oTargetDef, params: oStep1 }),
             oNav.getHref({ target: oTargetDef, params: oParams })
@@ -547,11 +545,11 @@ sap.ui.define([
             var iTimer = setInterval(function () {
                 iTries++;
                 try {
-                    if (oWindow.closed || iTries > 100) {
+                    if (oWindow.closed || iTries > 400) {
                         clearInterval(iTimer);
                         return;
                     }
-                    if (migoScreenShowsDoc(oWindow.document, sDoc)) {
+                    if (isMigoInDisplay(oWindow.document)) {
                         clearInterval(iTimer);
                         oWindow.location.hash = aHash[1];
                     }
@@ -562,16 +560,14 @@ sap.ui.define([
         });
     }
 
-    // Màn hình MIGO (WebGUI chạy trong iframe của launchpad) đã hiện và có ô nhập mang đúng số chứng từ
-    function migoScreenShowsDoc(oDocument, sDoc) {
+    // Màn hình MIGO (WebGUI chạy trong iframe của launchpad) đã hiện và ô thao tác GODYNPRO-ACTION đang là A04.
+    // Đọc khoá kỹ thuật trong lsdata, không đọc chữ hiển thị → không phụ thuộc ngôn ngữ đăng nhập.
+    function isMigoInDisplay(oDocument) {
         var aFrames = oDocument.querySelectorAll("iframe");
         for (var i = 0; i < aFrames.length; i++) {
             var oFrameDoc = aFrames[i].contentDocument;
-            if (!oFrameDoc) { continue; }
-            var aInputs = oFrameDoc.querySelectorAll("input");
-            for (var j = 0; j < aInputs.length; j++) {
-                if (aInputs[j].value === sDoc) { return true; }
-            }
+            var oAction = oFrameDoc && oFrameDoc.querySelector("input[lsdata*='GODYNPRO-ACTION']");
+            if (oAction && oAction.getAttribute("lsdata").indexOf("\"A04\"") >= 0) { return true; }
         }
         return false;
     }
