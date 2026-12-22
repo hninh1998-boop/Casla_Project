@@ -33,7 +33,8 @@ sap.ui.define([
     var SUM_GROUPS = [
         { key: "key", label: "Key", columns: ["RowKey"] },
         { key: "so", label: "Sale Order", columns: ["SalesOrganization", "DistributionChannel", "Division",
-            "SoldToPartyDisp", "ShipToPartyDisp", "NotifyParty1", "NotifyParty2", "Payer", "PayerName",
+            "SoldToPartyDisp", "ShipToPartyDisp", "NotifyParty1", "NotifyParty2", "Consignee", "SalesPerson",
+            "Payer", "PayerName",
             "DocumentDate", "CustomerReference", "SalesOrder", "SalesOrderItem", "SOMaterial", "SOMaterialName",
             "SOMaterialLongText", "OrderQuantity", "SOUnitPrice", "SONetValue", "SOCurrency", "SalesUnit",
             "OverallStatusDisp", "RejectionReasonDisp"] },
@@ -46,7 +47,7 @@ sap.ui.define([
             "ProformaMaterial", "ProformaQuantity", "ProformaUnitPrice", "ProformaNetValue", "ProformaCurrency",
             "ProformaExchRate"] },
         { key: "billing", label: "Billing Document and Journal Entry", columns: ["BillingDate", "BillingDocument",
-            "InvoicedQuantity", "BillingNetValue", "BillingUnitPrice", "BillingCurrency", "BillingExchRate",
+            "InvoicedQuantity", "BillingUnitPrice", "BillingNetValue", "BillingCurrency", "BillingExchRate",
             "JournalEntry", "AmountInCoCode", "Reference", "CommercialInvoice", "SoToKhaiXK", "SoHopDongUyThacXK"] }
     ];
     var BATCH_GROUPS = [
