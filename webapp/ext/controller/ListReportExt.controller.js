@@ -596,12 +596,20 @@ sap.ui.define([
             if (!oInfo || !oInfo.parts) { return; }
             oColumn._soflowZero = true;
             var fnOriginal = oInfo.formatter;
+            // Cột tiền = binding ghép (số tiền + loại tiền): có formatter thì UI5 bỏ qua type của binding ghép
+            // (mất dấu phân cách hàng nghìn) → tự định dạng bằng type đó trong formatter.
+            var oCompositeType = oInfo.parts.length > 1 && !fnOriginal ? oInfo.type : null;
             var oNew = oTemplate.clone();
             oNew.bindProperty("text", {
                 parts: oInfo.parts.map(function (oPart) { return { path: oPart.path, type: oPart.type }; }),
-                type: oInfo.type,
+                type: oCompositeType ? undefined : oInfo.type,
                 formatter: function () {
-                    var vText = fnOriginal ? fnOriginal.apply(this, arguments) : arguments[0];
+                    var vText;
+                    if (oCompositeType) {
+                        vText = oCompositeType.formatValue(Array.prototype.slice.call(arguments), "string");
+                    } else {
+                        vText = fnOriginal ? fnOriginal.apply(this, arguments) : arguments[0];
+                    }
                     return vText === null || vText === undefined || !/[1-9]/.test(String(vText)) ? "" : vText;
                 }
             });
