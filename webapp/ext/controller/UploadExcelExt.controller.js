@@ -36,33 +36,33 @@ sap.ui.define([
             // group: false → cột độc lập, header gộp dọc row1-row2
             const aColumnDefs = [
                 { key: "Od", header: "OD*", width: 12, mandatory: true, group: false },
-                { key: "PlanGiDate", header: "Plan GI date", width: 14, mandatory: false, group: false },
-                { key: "Incoterm", header: "Incoterm", width: 12, mandatory: false, group: false },
-                { key: "IncoLoc1", header: "Inco. Loc1", width: 12, mandatory: false, group: false },
-                { key: "NhaCungCapVanTai", header: "Nhà cung cấp vận tải", width: 24, mandatory: false, group: true },
-                { key: "PhanLoaiPtvt", header: "Phân loại PTVT", width: 20, mandatory: false, group: true },
-                { key: "SoLuongPtvt", header: "Số lượng PTVT", width: 18, mandatory: false, group: true },
-                { key: "BienSoXe", header: "Biển số xe", width: 16, mandatory: false, group: true },
-                { key: "SoContainer", header: "Số container", width: 18, mandatory: false, group: true },
-                { key: "SoSeal", header: "Số seal", width: 16, mandatory: false, group: true },
-                { key: "TareWeight", header: "Tare weight", width: 16, mandatory: false, group: true },
-                { key: "Booking", header: "Booking", width: 16, mandatory: false, group: true },
-                { key: "NgayTauChay", header: "Ngày tàu chạy", width: 18, mandatory: false, group: true },
-                { key: "NgayGioXuatHang", header: "Ngày giờ xuất hàng", width: 22, mandatory: false, group: true },
-                { key: "CutOffTime", header: "Cut-off time", width: 18, mandatory: false, group: true },
-                { key: "GhiChuGiaoHang", header: "Ghi chú giao hàng", width: 22, mandatory: false, group: true },
-                { key: "TyGiaLoNoiDia", header: "Tỷ giá lô nội địa", width: 18, mandatory: false, group: true },
+                { key: "PlanGiDate", header: "Plan GI date", width: 11, mandatory: false, group: false },
+                { key: "Incoterm", header: "Incoterm", width: 10, mandatory: false, group: false },
+                { key: "IncoLoc1", header: "Inco. Loc1", width: 11, mandatory: false, group: false },
+                { key: "NhaCungCapVanTai", header: "Nhà cung cấp vận tải", width: 14, mandatory: false, group: true },
+                { key: "PhanLoaiPtvt", header: "Phân loại PTVT", width: 10, mandatory: false, group: true },
+                { key: "SoLuongPtvt", header: "Số lượng PTVT", width: 10, mandatory: false, group: true },
+                { key: "BienSoXe", header: "Biển số xe", width: 11, mandatory: false, group: true },
+                { key: "SoContainer", header: "Số container", width: 13, mandatory: false, group: true },
+                { key: "SoSeal", header: "Số seal", width: 11, mandatory: false, group: true },
+                { key: "TareWeight", header: "Tare weight", width: 9, mandatory: false, group: true },
+                { key: "Booking", header: "Booking", width: 13, mandatory: false, group: true },
+                { key: "NgayTauChay", header: "Ngày tàu chạy", width: 11, mandatory: false, group: true },
+                { key: "NgayGioXuatHang", header: "Ngày giờ xuất hàng", width: 16, mandatory: false, group: true },
+                { key: "CutOffTime", header: "Cut-off time", width: 16, mandatory: false, group: true },
+                { key: "GhiChuGiaoHang", header: "Ghi chú giao hàng", width: 16, mandatory: false, group: true },
+                { key: "TyGiaLoNoiDia", header: "Tỷ giá lô nội địa", width: 10, mandatory: false, group: true },
                 // v2.01 AK3K909617: 10 header text mới (thứ tự cột phải khớp ZCL_M_OD_H_PARSER)
-                { key: "VesselsNames", header: "Vessels' Names", width: 20, mandatory: false, group: true },
-                { key: "TrunkVessel", header: "Trunk vessel", width: 18, mandatory: false, group: true },
-                { key: "SailingOnOrAbout", header: "Sailling On Or About", width: 20, mandatory: false, group: true },
-                { key: "EstimatedOfDelivery", header: "Estimated Of Delivery", width: 20, mandatory: false, group: true },
-                { key: "PortOfDischarge", header: "Port of Discharge", width: 20, mandatory: false, group: true },
-                { key: "PlaceOfDelivery", header: "Place Of Delivery", width: 20, mandatory: false, group: true },
-                { key: "DeliveryAddress", header: "Delivery address", width: 36, mandatory: false, group: true },
-                { key: "ShippingCompany", header: "Shipping Company", width: 22, mandatory: false, group: true },
-                { key: "Forwarder", header: "Forwarder", width: 20, mandatory: false, group: true },
-                { key: "Eta", header: "ETA", width: 14, mandatory: false, group: true }
+                { key: "VesselsNames", header: "Vessels' Names", width: 16, mandatory: false, group: true },
+                { key: "TrunkVessel", header: "Trunk vessel", width: 14, mandatory: false, group: true },
+                { key: "SailingOnOrAbout", header: "Sailling On Or About", width: 12, mandatory: false, group: true },
+                { key: "EstimatedOfDelivery", header: "Estimated Of Delivery", width: 13, mandatory: false, group: true },
+                { key: "PortOfDischarge", header: "Port of Discharge", width: 14, mandatory: false, group: true },
+                { key: "PlaceOfDelivery", header: "Place Of Delivery", width: 14, mandatory: false, group: true },
+                { key: "DeliveryAddress", header: "Delivery address", width: 24, mandatory: false, group: true },
+                { key: "ShippingCompany", header: "Shipping Company", width: 14, mandatory: false, group: true },
+                { key: "Forwarder", header: "Forwarder", width: 14, mandatory: false, group: true },
+                { key: "Eta", header: "ETA", width: 11, mandatory: false, group: true }
             ];
 
             sheet.columns = aColumnDefs.map((c) => ({ key: c.key, width: c.width }));
@@ -127,7 +127,7 @@ sap.ui.define([
                 });
             });
             row1.height = 20;
-            row2.height = 20;
+            row2.height = 32; // cột thu nhỏ, tiêu đề dài xuống 2 dòng
 
             // ===== Row 3: chỉ cột bắt buộc (OD) mới có chữ "Bắt buộc nhập" màu đỏ nghiêng =====
             const row3 = sheet.getRow(3);
