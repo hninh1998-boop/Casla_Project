@@ -41,9 +41,7 @@ annotate entity zc_m_od_h_data with
   @EndUserText.label: 'Plan GI Date'
   PlanGiDate;
 
-  @UI.lineItem: [{ position: 30 }]
-  @UI.identification: [{ position: 30 }]
-  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 30 }]
+  @UI.hidden: true
   @EndUserText.label: 'Inco. Vers'
   IncoVers;
 
@@ -59,9 +57,7 @@ annotate entity zc_m_od_h_data with
   @EndUserText.label: 'Inco. Loc1'
   IncoLoc1;
 
-  @UI.lineItem: [{ position: 60 }]
-  @UI.identification: [{ position: 60 }]
-  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 60 }]
+  @UI.hidden: true
   @EndUserText.label: 'Inco. Loc2'
   IncoLoc2;
 
