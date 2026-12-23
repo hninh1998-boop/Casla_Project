@@ -22,6 +22,17 @@ CLASS zcl_call_api_ud_od_hdr DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES CutOffTime TYPE string.
     TYPES GhiChuGiaoHang TYPE string.
     TYPES TyGiaLoNoiDia TYPE string.
+    "v2.01 AK3K909617: 10 header text mới
+    TYPES VesselsNames TYPE string.
+    TYPES TrunkVessel TYPE string.
+    TYPES SailingOnOrAbout TYPE string.
+    TYPES EstimatedOfDelivery TYPE string.
+    TYPES PortOfDischarge TYPE string.
+    TYPES PlaceOfDelivery TYPE string.
+    TYPES DeliveryAddress TYPE string.
+    TYPES ShippingCompany TYPE string.
+    TYPES Forwarder TYPE string.
+    TYPES Eta TYPE string.
     TYPES HasPlanGiDate TYPE abap_boolean.
     TYPES HasIncoVers TYPE abap_boolean.
     TYPES HasIncoterm TYPE abap_boolean.
@@ -40,6 +51,16 @@ CLASS zcl_call_api_ud_od_hdr DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES HasCutOffTime TYPE abap_boolean.
     TYPES HasGhiChuGiaoHang TYPE abap_boolean.
     TYPES HasTyGiaLoNoiDia TYPE abap_boolean.
+    TYPES HasVesselsNames TYPE abap_boolean.
+    TYPES HasTrunkVessel TYPE abap_boolean.
+    TYPES HasSailingOnOrAbout TYPE abap_boolean.
+    TYPES HasEstimatedOfDelivery TYPE abap_boolean.
+    TYPES HasPortOfDischarge TYPE abap_boolean.
+    TYPES HasPlaceOfDelivery TYPE abap_boolean.
+    TYPES HasDeliveryAddress TYPE abap_boolean.
+    TYPES HasShippingCompany TYPE abap_boolean.
+    TYPES HasForwarder TYPE abap_boolean.
+    TYPES HasEta TYPE abap_boolean.
     TYPES MessageType TYPE c LENGTH 1.
     TYPES Message TYPE string.
     TYPES END OF ty_header.
@@ -135,6 +156,17 @@ CLASS zcl_call_api_ud_od_hdr DEFINITION PUBLIC FINAL CREATE PUBLIC.
         cut_off_time         TYPE string VALUE `Z008`,
         ghi_chu_giao_hang    TYPE string VALUE `Z009`,
         ty_gia_lo_noi_dia    TYPE string VALUE `Z046`,
+        "v2.01 AK3K909617
+        vessels_names        TYPE string VALUE `Z038`,
+        trunk_vessel         TYPE string VALUE `Z039`,
+        sailing_on_or_about  TYPE string VALUE `Z061`,
+        estimated_of_delivery TYPE string VALUE `Z062`,
+        port_of_discharge    TYPE string VALUE `Z060`,
+        place_of_delivery    TYPE string VALUE `Z063`,
+        delivery_address     TYPE string VALUE `Z064`,
+        shipping_company     TYPE string VALUE `Z065`,
+        forwarder            TYPE string VALUE `Z066`,
+        eta                  TYPE string VALUE `Z067`,
       END OF text_id.
 
     CLASS-METHODS build_text_tasks IMPORTING is_data         TYPE ty_header
@@ -227,7 +259,27 @@ CLASS ZCL_CALL_API_UD_OD_HDR IMPLEMENTATION.
       ( text_id = text_id-ghi_chu_giao_hang    label = `Ghi chú giao hàng`
         has = is_data-HasGhiChuGiaoHang        value = is_data-GhiChuGiaoHang )
       ( text_id = text_id-ty_gia_lo_noi_dia    label = `Tỷ giá lô nội địa`
-        has = is_data-HasTyGiaLoNoiDia         value = is_data-TyGiaLoNoiDia ) ).
+        has = is_data-HasTyGiaLoNoiDia         value = is_data-TyGiaLoNoiDia )
+      ( text_id = text_id-vessels_names        label = `Vessels' Names`
+        has = is_data-HasVesselsNames          value = is_data-VesselsNames )
+      ( text_id = text_id-trunk_vessel         label = `Trunk vessel`
+        has = is_data-HasTrunkVessel           value = is_data-TrunkVessel )
+      ( text_id = text_id-sailing_on_or_about  label = `Sailing On Or About`
+        has = is_data-HasSailingOnOrAbout      value = is_data-SailingOnOrAbout )
+      ( text_id = text_id-estimated_of_delivery label = `Estimated Of Delivery`
+        has = is_data-HasEstimatedOfDelivery   value = is_data-EstimatedOfDelivery )
+      ( text_id = text_id-port_of_discharge    label = `Port of Discharge`
+        has = is_data-HasPortOfDischarge       value = is_data-PortOfDischarge )
+      ( text_id = text_id-place_of_delivery    label = `Place Of Delivery`
+        has = is_data-HasPlaceOfDelivery       value = is_data-PlaceOfDelivery )
+      ( text_id = text_id-delivery_address     label = `Delivery address`
+        has = is_data-HasDeliveryAddress       value = is_data-DeliveryAddress )
+      ( text_id = text_id-shipping_company     label = `Shipping Company`
+        has = is_data-HasShippingCompany       value = is_data-ShippingCompany )
+      ( text_id = text_id-forwarder            label = `Forwarder`
+        has = is_data-HasForwarder             value = is_data-Forwarder )
+      ( text_id = text_id-eta                  label = `ETA`
+        has = is_data-HasEta                   value = is_data-Eta ) ).
   ENDMETHOD.
 
 

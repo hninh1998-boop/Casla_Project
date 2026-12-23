@@ -43,6 +43,16 @@ CLASS ZCL_JOB_M_OD_HEAD IMPLEMENTATION.
                         CutOffTime          = row-cut_off_time
                         GhiChuGiaoHang      = row-ghi_chu_giao_hang
                         TyGiaLoNoiDia       = row-ty_gia_lo_noi_dia
+                        VesselsNames        = row-vessels_names
+                        TrunkVessel         = row-trunk_vessel
+                        SailingOnOrAbout    = row-sailing_on_or_about
+                        EstimatedOfDelivery = row-estimated_of_delivery
+                        PortOfDischarge     = row-port_of_discharge
+                        PlaceOfDelivery     = row-place_of_delivery
+                        DeliveryAddress     = row-delivery_address
+                        ShippingCompany     = row-shipping_company
+                        Forwarder           = row-forwarder
+                        Eta                 = row-eta
                         HasPlanGiDate       = row-has_plan_gi_date
                         HasIncoVers         = row-has_inco_vers
                         HasIncoterm         = row-has_incoterm
@@ -60,7 +70,17 @@ CLASS ZCL_JOB_M_OD_HEAD IMPLEMENTATION.
                         HasNgayGioXuatHang  = row-has_ngay_gio_xuat_hang
                         HasCutOffTime       = row-has_cut_off_time
                         HasGhiChuGiaoHang   = row-has_ghi_chu_giao_hang
-                        HasTyGiaLoNoiDia    = row-has_ty_gia_lo_noi_dia ) TO api_rows.
+                        HasTyGiaLoNoiDia    = row-has_ty_gia_lo_noi_dia
+                        HasVesselsNames     = row-has_vessels_names
+                        HasTrunkVessel      = row-has_trunk_vessel
+                        HasSailingOnOrAbout = row-has_sailing_on_or_about
+                        HasEstimatedOfDelivery = row-has_estimated_of_delivery
+                        HasPortOfDischarge  = row-has_port_of_discharge
+                        HasPlaceOfDelivery  = row-has_place_of_delivery
+                        HasDeliveryAddress  = row-has_delivery_address
+                        HasShippingCompany  = row-has_shipping_company
+                        HasForwarder        = row-has_forwarder
+                        HasEta              = row-has_eta ) TO api_rows.
       ENDLOOP.
 
       zcl_call_api_ud_od_hdr=>update_header( CHANGING ct_data = api_rows ).

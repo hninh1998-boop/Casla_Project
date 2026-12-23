@@ -143,6 +143,66 @@ annotate entity zc_m_od_h_data with
   @EndUserText.label: 'Tỷ giá lô nội địa'
   TyGiaLoNoiDia;
 
+  @UI.lineItem: [{ position: 200 }]
+  @UI.identification: [{ position: 200 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 200 }]
+  @EndUserText.label: 'Vessels'' Names'
+  VesselsNames;
+
+  @UI.lineItem: [{ position: 210 }]
+  @UI.identification: [{ position: 210 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 210 }]
+  @EndUserText.label: 'Trunk vessel'
+  TrunkVessel;
+
+  @UI.lineItem: [{ position: 220 }]
+  @UI.identification: [{ position: 220 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 220 }]
+  @EndUserText.label: 'Sailing On Or About'
+  SailingOnOrAbout;
+
+  @UI.lineItem: [{ position: 230 }]
+  @UI.identification: [{ position: 230 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 230 }]
+  @EndUserText.label: 'Estimated Of Delivery'
+  EstimatedOfDelivery;
+
+  @UI.lineItem: [{ position: 240 }]
+  @UI.identification: [{ position: 240 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 240 }]
+  @EndUserText.label: 'Port of Discharge'
+  PortOfDischarge;
+
+  @UI.lineItem: [{ position: 250 }]
+  @UI.identification: [{ position: 250 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 250 }]
+  @EndUserText.label: 'Place Of Delivery'
+  PlaceOfDelivery;
+
+  @UI.lineItem: [{ position: 260 }]
+  @UI.identification: [{ position: 260 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 260 }]
+  @EndUserText.label: 'Delivery address'
+  DeliveryAddress;
+
+  @UI.lineItem: [{ position: 270 }]
+  @UI.identification: [{ position: 270 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 270 }]
+  @EndUserText.label: 'Shipping Company'
+  ShippingCompany;
+
+  @UI.lineItem: [{ position: 280 }]
+  @UI.identification: [{ position: 280 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 280 }]
+  @EndUserText.label: 'Forwarder'
+  Forwarder;
+
+  @UI.lineItem: [{ position: 290 }]
+  @UI.identification: [{ position: 290 }]
+  @UI.fieldGroup: [{ qualifier: 'ChangeData', position: 290 }]
+  @EndUserText.label: 'ETA'
+  Eta;
+
   @UI.hidden: true
   HasPlanGiDate;
   @UI.hidden: true
@@ -179,9 +239,29 @@ annotate entity zc_m_od_h_data with
   HasGhiChuGiaoHang;
   @UI.hidden: true
   HasTyGiaLoNoiDia;
+  @UI.hidden: true
+  HasVesselsNames;
+  @UI.hidden: true
+  HasTrunkVessel;
+  @UI.hidden: true
+  HasSailingOnOrAbout;
+  @UI.hidden: true
+  HasEstimatedOfDelivery;
+  @UI.hidden: true
+  HasPortOfDischarge;
+  @UI.hidden: true
+  HasPlaceOfDelivery;
+  @UI.hidden: true
+  HasDeliveryAddress;
+  @UI.hidden: true
+  HasShippingCompany;
+  @UI.hidden: true
+  HasForwarder;
+  @UI.hidden: true
+  HasEta;
 
-  @UI.lineItem: [{ position: 200, importance: #HIGH, criticality: 'Criticality' }]
-  @UI.identification: [{ position: 200 }]
+  @UI.lineItem: [{ position: 300, importance: #HIGH, criticality: 'Criticality' }]
+  @UI.identification: [{ position: 300 }]
   @UI.fieldGroup: [{ qualifier: 'Result', position: 10 }]
   @EndUserText.label: 'Result Type'
   @UI.dataPoint: { title: 'Result Type', criticality: 'Criticality' }
@@ -193,8 +273,8 @@ annotate entity zc_m_od_h_data with
   @UI.hidden: true
   OverallStatusText;
 
-  @UI.lineItem: [{ position: 210, importance: #HIGH }]
-  @UI.identification: [{ position: 210 }]
+  @UI.lineItem: [{ position: 310, importance: #HIGH }]
+  @UI.identification: [{ position: 310 }]
   @UI.fieldGroup: [{ qualifier: 'Result', position: 20 }]
   @EndUserText.label: 'Result Message'
   Message;

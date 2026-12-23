@@ -21,6 +21,17 @@ CLASS zcl_m_od_h_parser DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES cut_off_time TYPE string.
     TYPES ghi_chu_giao_hang TYPE string.
     TYPES ty_gia_lo_noi_dia TYPE string.
+    "v2.01 AK3K909617: 10 header text mới
+    TYPES vessels_names TYPE string.
+    TYPES trunk_vessel TYPE string.
+    TYPES sailing_on_or_about TYPE string.
+    TYPES estimated_of_delivery TYPE string.
+    TYPES port_of_discharge TYPE string.
+    TYPES place_of_delivery TYPE string.
+    TYPES delivery_address TYPE string.
+    TYPES shipping_company TYPE string.
+    TYPES forwarder TYPE string.
+    TYPES eta TYPE string.
     TYPES has_plan_gi_date TYPE abap_boolean.
     TYPES has_inco_vers TYPE abap_boolean.
     TYPES has_incoterm TYPE abap_boolean.
@@ -39,6 +50,16 @@ CLASS zcl_m_od_h_parser DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES has_cut_off_time TYPE abap_boolean.
     TYPES has_ghi_chu_giao_hang TYPE abap_boolean.
     TYPES has_ty_gia_lo_noi_dia TYPE abap_boolean.
+    TYPES has_vessels_names TYPE abap_boolean.
+    TYPES has_trunk_vessel TYPE abap_boolean.
+    TYPES has_sailing_on_or_about TYPE abap_boolean.
+    TYPES has_estimated_of_delivery TYPE abap_boolean.
+    TYPES has_port_of_discharge TYPE abap_boolean.
+    TYPES has_place_of_delivery TYPE abap_boolean.
+    TYPES has_delivery_address TYPE abap_boolean.
+    TYPES has_shipping_company TYPE abap_boolean.
+    TYPES has_forwarder TYPE abap_boolean.
+    TYPES has_eta TYPE abap_boolean.
     TYPES END OF ty_row.
     TYPES tt_row TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
     CLASS-METHODS parse IMPORTING iv_content TYPE xstring RETURNING VALUE(rt_rows) TYPE tt_row
@@ -47,6 +68,9 @@ CLASS zcl_m_od_h_parser DEFINITION PUBLIC FINAL CREATE PUBLIC.
     CONSTANTS c_header_rows TYPE i VALUE 3.
     CONSTANTS c_max_rows TYPE i VALUE 1000.
     CLASS-METHODS parse_date IMPORTING iv_value TYPE string RETURNING VALUE(rv_value) TYPE string.
+    "v2.01 AK3K909617: báo lỗi thay vì cắt bớt dữ liệu khi vượt độ dài cột
+    CLASS-METHODS check_length IMPORTING iv_value TYPE string iv_max TYPE i iv_label TYPE string iv_row TYPE i
+      RAISING zcx_m_od_h.
 ENDCLASS.
 
 
@@ -73,6 +97,17 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
     TYPES cut_off_time TYPE string.
     TYPES ghi_chu_giao_hang TYPE string.
     TYPES ty_gia_lo_noi_dia TYPE string.
+    "v2.01 AK3K909617: 10 header text mới
+    TYPES vessels_names TYPE string.
+    TYPES trunk_vessel TYPE string.
+    TYPES sailing_on_or_about TYPE string.
+    TYPES estimated_of_delivery TYPE string.
+    TYPES port_of_discharge TYPE string.
+    TYPES place_of_delivery TYPE string.
+    TYPES delivery_address TYPE string.
+    TYPES shipping_company TYPE string.
+    TYPES forwarder TYPE string.
+    TYPES eta TYPE string.
     TYPES END OF ty_input.
     DATA inputs TYPE STANDARD TABLE OF ty_input WITH EMPTY KEY.
 
@@ -116,7 +151,17 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
          AND input-ngay_gio_xuat_hang IS INITIAL
          AND input-cut_off_time IS INITIAL
          AND input-ghi_chu_giao_hang IS INITIAL
-         AND input-ty_gia_lo_noi_dia IS INITIAL.
+         AND input-ty_gia_lo_noi_dia IS INITIAL
+         AND input-vessels_names IS INITIAL
+         AND input-trunk_vessel IS INITIAL
+         AND input-sailing_on_or_about IS INITIAL
+         AND input-estimated_of_delivery IS INITIAL
+         AND input-port_of_discharge IS INITIAL
+         AND input-place_of_delivery IS INITIAL
+         AND input-delivery_address IS INITIAL
+         AND input-shipping_company IS INITIAL
+         AND input-forwarder IS INITIAL
+         AND input-eta IS INITIAL.
         CONTINUE.
       ENDIF.
 
@@ -137,6 +182,18 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
       ENDIF.
       INSERT lv_od_alpha INTO TABLE ods.
 
+      "v2.01 AK3K909617: kiểm tra độ dài các header text mới
+      check_length( iv_value = input-vessels_names iv_max = 255 iv_label = `Vessels' Names` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-trunk_vessel iv_max = 255 iv_label = `Trunk vessel` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-sailing_on_or_about iv_max = 255 iv_label = `Sailing On Or About` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-estimated_of_delivery iv_max = 255 iv_label = `Estimated Of Delivery` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-port_of_discharge iv_max = 255 iv_label = `Port of Discharge` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-place_of_delivery iv_max = 255 iv_label = `Place Of Delivery` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-delivery_address iv_max = 1000 iv_label = `Delivery address` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-shipping_company iv_max = 255 iv_label = `Shipping Company` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-forwarder iv_max = 255 iv_label = `Forwarder` iv_row = lv_index + c_header_rows ).
+      check_length( iv_value = input-eta iv_max = 255 iv_label = `ETA` iv_row = lv_index + c_header_rows ).
+
       APPEND VALUE #( cid                      = |ROW_{ lv_index }|
                       od                       = lv_od_alpha
                       plan_gi_date             = parse_date( input-plan_gi_date )
@@ -155,6 +212,16 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
                       cut_off_time             = input-cut_off_time
                       ghi_chu_giao_hang        = input-ghi_chu_giao_hang
                       ty_gia_lo_noi_dia        = input-ty_gia_lo_noi_dia
+                      vessels_names            = input-vessels_names
+                      trunk_vessel             = input-trunk_vessel
+                      sailing_on_or_about      = parse_date( input-sailing_on_or_about )
+                      estimated_of_delivery    = parse_date( input-estimated_of_delivery )
+                      port_of_discharge        = input-port_of_discharge
+                      place_of_delivery        = input-place_of_delivery
+                      delivery_address         = input-delivery_address
+                      shipping_company         = input-shipping_company
+                      forwarder                = input-forwarder
+                      eta                      = parse_date( input-eta )
                       has_plan_gi_date         = xsdbool( input-plan_gi_date IS NOT INITIAL )
                       has_incoterm             = xsdbool( input-incoterm IS NOT INITIAL )
                       has_inco_loc1            = xsdbool( input-inco_loc1 IS NOT INITIAL )
@@ -170,7 +237,17 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
                       has_ngay_gio_xuat_hang   = xsdbool( input-ngay_gio_xuat_hang IS NOT INITIAL )
                       has_cut_off_time         = xsdbool( input-cut_off_time IS NOT INITIAL )
                       has_ghi_chu_giao_hang    = xsdbool( input-ghi_chu_giao_hang IS NOT INITIAL )
-                      has_ty_gia_lo_noi_dia    = xsdbool( input-ty_gia_lo_noi_dia IS NOT INITIAL ) ) TO rt_rows.
+                      has_ty_gia_lo_noi_dia    = xsdbool( input-ty_gia_lo_noi_dia IS NOT INITIAL )
+                      has_vessels_names        = xsdbool( input-vessels_names IS NOT INITIAL )
+                      has_trunk_vessel         = xsdbool( input-trunk_vessel IS NOT INITIAL )
+                      has_sailing_on_or_about  = xsdbool( input-sailing_on_or_about IS NOT INITIAL )
+                      has_estimated_of_delivery = xsdbool( input-estimated_of_delivery IS NOT INITIAL )
+                      has_port_of_discharge    = xsdbool( input-port_of_discharge IS NOT INITIAL )
+                      has_place_of_delivery    = xsdbool( input-place_of_delivery IS NOT INITIAL )
+                      has_delivery_address     = xsdbool( input-delivery_address IS NOT INITIAL )
+                      has_shipping_company     = xsdbool( input-shipping_company IS NOT INITIAL )
+                      has_forwarder            = xsdbool( input-forwarder IS NOT INITIAL )
+                      has_eta                  = xsdbool( input-eta IS NOT INITIAL ) ) TO rt_rows.
     ENDLOOP.
 
     IF rt_rows IS INITIAL.
@@ -180,6 +257,15 @@ CLASS ZCL_M_OD_H_PARSER IMPLEMENTATION.
       RAISE EXCEPTION TYPE zcx_m_od_h
         EXPORTING
           text = |Excel exceeds the maximum of { c_max_rows } ODs|.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD check_length.
+    IF strlen( iv_value ) > iv_max.
+      RAISE EXCEPTION TYPE zcx_m_od_h
+        EXPORTING
+          text = |Row { iv_row }: { iv_label } > { iv_max } chars|.
     ENDIF.
   ENDMETHOD.
 

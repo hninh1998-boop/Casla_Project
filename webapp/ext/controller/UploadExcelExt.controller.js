@@ -51,7 +51,18 @@ sap.ui.define([
                 { key: "NgayGioXuatHang", header: "Ngày giờ xuất hàng", width: 22, mandatory: false, group: true },
                 { key: "CutOffTime", header: "Cut-off time", width: 18, mandatory: false, group: true },
                 { key: "GhiChuGiaoHang", header: "Ghi chú giao hàng", width: 22, mandatory: false, group: true },
-                { key: "TyGiaLoNoiDia", header: "Tỷ giá lô nội địa", width: 18, mandatory: false, group: true }
+                { key: "TyGiaLoNoiDia", header: "Tỷ giá lô nội địa", width: 18, mandatory: false, group: true },
+                // v2.01 AK3K909617: 10 header text mới (thứ tự cột phải khớp ZCL_M_OD_H_PARSER)
+                { key: "VesselsNames", header: "Vessels' Names", width: 20, mandatory: false, group: true },
+                { key: "TrunkVessel", header: "Trunk vessel", width: 18, mandatory: false, group: true },
+                { key: "SailingOnOrAbout", header: "Sailling On Or About", width: 20, mandatory: false, group: true },
+                { key: "EstimatedOfDelivery", header: "Estimated Of Delivery", width: 20, mandatory: false, group: true },
+                { key: "PortOfDischarge", header: "Port of Discharge", width: 20, mandatory: false, group: true },
+                { key: "PlaceOfDelivery", header: "Place Of Delivery", width: 20, mandatory: false, group: true },
+                { key: "DeliveryAddress", header: "Delivery address", width: 36, mandatory: false, group: true },
+                { key: "ShippingCompany", header: "Shipping Company", width: 22, mandatory: false, group: true },
+                { key: "Forwarder", header: "Forwarder", width: 20, mandatory: false, group: true },
+                { key: "Eta", header: "ETA", width: 14, mandatory: false, group: true }
             ];
 
             sheet.columns = aColumnDefs.map((c) => ({ key: c.key, width: c.width }));
@@ -78,7 +89,7 @@ sap.ui.define([
             };
 
             // ===== Row 1: Banner "OD Text" chỉ gộp ngang các cột thuộc nhóm =====
-            sheet.getCell(1, iFirstGroupCol).value = "OD Text";
+            sheet.getCell(1, iFirstGroupCol).value = "Header text OD";
             sheet.mergeCells(1, iFirstGroupCol, 1, iLastCol);
 
             // ===== Các cột độc lập: header gộp dọc row1-row2, không thuộc banner =====
