@@ -21,7 +21,7 @@ builder:
           name: ZCO_OV4
           description: Certificate of Origin
           package: ZPK_CO
-          transport: AK3K909064
+          transport: AK3K909648
         exclude:
           - /test/
           - /localService/

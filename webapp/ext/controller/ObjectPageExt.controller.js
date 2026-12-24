@@ -26,7 +26,7 @@ sap.ui.define([
     // [field, nhãn, độ dài tối đa, nhiều dòng]
     var HEADER_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8 - xóa trắng = lấy lại tên theo PH_SALES)"],
+        ["Description", "Description (ô 8, Enter để xuống dòng - xóa trắng = lấy lại tên theo PH_SALES)", 255, true],
         ["SubmissionTo", "Nước đến (vd. GENOA, ITALY: nước = sau dấu phẩy cuối, dòng TO in cả cụm - " +
             "xóa trắng = lấy lại theo Inco. Loc2)", 70],
         ["ConsigneeName", "Consignee - tên (ô 3 - xóa trắng = lấy lại theo BP)", 255],

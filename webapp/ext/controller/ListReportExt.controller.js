@@ -32,7 +32,7 @@ sap.ui.define([
     // (16/12/2026: thêm tên + địa chỉ Consignee ô 3 - nhập D = xóa, quay lại lấy theo BP)
     var TEXT_FIELDS = [
         ["CONo", "NO"],
-        ["Description", "Description (ô 8)"],
+        ["Description", "Description (ô 8, Enter để xuống dòng)", 255, true],
         ["ConsigneeName", "Consignee - tên (ô 3)", 255],
         ["ConsigneeAddress", "Consignee - địa chỉ (ô 3, Enter để xuống dòng)", 1000, true]
     ];
