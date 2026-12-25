@@ -9,7 +9,7 @@ CLASS lhc_header DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS lock FOR LOCK
       IMPORTING keys FOR LOCK Header.
 
-    "Edit / Save trên Object Page: Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA
+    "Edit / Save trên Object Page: Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA, Container No, Port of destination
     METHODS update FOR MODIFY
       IMPORTING entities FOR UPDATE Header.
 
@@ -107,6 +107,12 @@ CLASS lhc_header IMPLEMENTATION.
       ENDIF.
       IF ls_entity-%control-ETA = if_abap_behv=>mk-on.
         <lfs_ci_text>-eta = ls_entity-ETA.
+      ENDIF.
+      IF ls_entity-%control-ContainerNo = if_abap_behv=>mk-on.
+        <lfs_ci_text>-container_no = ls_entity-ContainerNo.
+      ENDIF.
+      IF ls_entity-%control-PortOfDestination = if_abap_behv=>mk-on.
+        <lfs_ci_text>-port_dest = ls_entity-PortOfDestination.
       ENDIF.
 
       <lfs_ci_text>-changed_by = sy-uname.
@@ -308,7 +314,7 @@ CLASS lhc_header IMPLEMENTATION.
         DATA(lv_eta) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-eta ).
         DATA(lv_containerno) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-ContainerNo ).
         DATA(lv_PortOfLoading) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PortOfLoading ) ).
-        DATA(lv_PortOfDestination) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PortOfDestination ) ).
+        DATA(lv_PortOfDestination) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-PortOfDestination ).
         DATA(lv_PriceTerm) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PriceTerm ) ).
         DATA(lv_HTSCode) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-HTSCode ).
         DATA(lv_CountryOfOrigin) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-CountryOfOrigin ) ).
@@ -740,7 +746,7 @@ CLASS lhc_header IMPLEMENTATION.
         DATA(lv_eta) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-eta ).
         DATA(lv_containerno) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-ContainerNo ).
         DATA(lv_PortOfLoading) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PortOfLoading ) ).
-        DATA(lv_PortOfDestination) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PortOfDestination ) ).
+        DATA(lv_PortOfDestination) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-PortOfDestination ).
         DATA(lv_PriceTerm) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-PriceTerm ) ).
         DATA(lv_HTSCode) = zcl_utility_ninhnh=>escape_xml( iv_text = ls_data_table3-HTSCode ).
         DATA(lv_CountryOfOrigin) = zcl_utility_ninhnh=>escape_xml( iv_text = CONV string( ls_data_table3-CountryOfOrigin ) ).
@@ -937,7 +943,8 @@ CLASS lhc_header IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD updCIText.
-    "Change header (chọn nhiều invoice trên danh sách): Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA
+    "Change header (chọn nhiều invoice trên danh sách): Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA,
+    "Container No, Port of destination
     "→ lưu ztb_ci_text 1 dòng cho cả Pro-forma invoice (item = 000000)
     "Để trống = giữ nguyên giá trị đang có, nhập D = xóa giá trị
     CONSTANTS lc_header_item TYPE posnr VALUE '000000'.
@@ -984,6 +991,12 @@ CLASS lhc_header IMPLEMENTATION.
       ENDIF.
       IF ls_key-%param-ETD IS NOT INITIAL.
         <lfs_ci_text>-etd = COND #( WHEN ls_key-%param-ETD = 'D' THEN `` ELSE ls_key-%param-ETD ).
+      ENDIF.
+      IF ls_key-%param-ContainerNo IS NOT INITIAL.
+        <lfs_ci_text>-container_no = COND #( WHEN ls_key-%param-ContainerNo = 'D' THEN `` ELSE ls_key-%param-ContainerNo ).
+      ENDIF.
+      IF ls_key-%param-PortOfDestination IS NOT INITIAL.
+        <lfs_ci_text>-port_dest = COND #( WHEN ls_key-%param-PortOfDestination = 'D' THEN `` ELSE ls_key-%param-PortOfDestination ).
       ENDIF.
 
       <lfs_ci_text>-changed_by = sy-uname.

@@ -110,14 +110,6 @@ CLASS zcl_ce_ci_f01 DEFINITION
         VALUE(rt_sqm) TYPE tt_sqm.
   PROTECTED SECTION.
   PRIVATE SECTION.
-    CLASS-METHODS get_longtext_result_billing
-      IMPORTING
-        it_longtext_billing TYPE zcl_ce_ci_top=>tt_longtext_billing
-        iv_billing          TYPE I_BillingDocumentTP-BillingDocument
-        iv_longtextid       TYPE I_BillingDocumentTextTP-LongTextID
-      RETURNING
-        VALUE(rv_data)      TYPE string.
-
     CLASS-METHODS get_longtext_result_do
       IMPORTING
         it_longtext_do TYPE zcl_ce_ci_top=>tt_longtext_do
@@ -270,7 +262,6 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         b~PayerParty          AS Customer,
         b~BillingDocumentDate AS DateCI,
         b~IncotermsLocation1  AS PortOfLoading,
-        b~IncotermsLocation2  AS PortOfDestination,
         b~IncotermsClassification,
         b~IncotermsTransferLocation,
         b~SoldToParty         AS soldtoparty,
@@ -665,20 +656,13 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         HBL,
         ETA,
         VesselName,
-        ETD
+        ETD,
+        ContainerNo,
+        PortOfDestination
     WHERE
         ProFormaInvoice IN @lr_ci_text_inv
         AND Item        = '000000'         "thông tin cấp header, lưu ở dòng item = 000000
     INTO TABLE @DATA(lt_ci_text).
-
-    "2.7. Long text Billing - I_BillingDocumentTP
-    READ ENTITIES OF I_BillingDocumentTP FORWARDING PRIVILEGED
-    ENTITY BillingDocument
-    BY \_Text
-    ALL FIELDS WITH VALUE #( FOR key IN lt_keys ( BillingDocument = key-proformainvoice ) )
-    RESULT DATA(lt_longtext_billing)
-    FAILED DATA(ls_failed_billing)
-    REPORTED DATA(ls_reported_billing).
 
     "2.8. Long text DO - I_OutboundDeliveryTP
     "(1) - Lấy dữ liệu DO
@@ -796,7 +780,6 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         <lfs_result>-DateCI            = ls_base-dateci.
         <lfs_result>-Customer          = ls_base-customer.
         <lfs_result>-PortOfLoading     = ls_base-portofloading.
-        <lfs_result>-PortOfDestination = ls_base-portofdestination.
         <lfs_result>-PriceTerm         = |{ ls_base-IncotermsClassification } |
                                          && ls_base-IncotermsTransferLocation.
 
@@ -974,44 +957,60 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
       <lfs_result>-lot = concat_lines_of( table = lt_lot
                                           sep   = cl_abap_char_utilities=>newline ).
 
-      "Long text Billing field
-      "Vessel's Name - Z038
-      <lfs_result>-VesselName = get_longtext_result_billing( it_longtext_billing = lt_longtext_billing
-                                                             iv_billing          = ls_key-proformainvoice
-                                                             iv_longtextid       = 'Z038' ).
-
       "Longtext DO Field
       READ TABLE lt_do INTO DATA(ls_do) WITH KEY proformainvoice = ls_key-proformainvoice
                                                  item            = ls_key-item.
       IF sy-subrc = 0.
-        "ETD - Z010
+        "BA 25/12/2026: các mục 3, 4, 5, 6, 8 của REMARKS lấy long text header của OD, OD trống thì để trống
+        "Vessel's Name - Z038
+        <lfs_result>-VesselName = get_longtext_result_do( it_longtext_do = lt_longtext_do
+                                                          iv_do          = ls_do-do
+                                                          iv_longtextid  = 'Z038' ).
+        "ETD - Z062 (Estimated Of Delivery)
         <lfs_result>-etd = get_longtext_result_do( it_longtext_do = lt_longtext_do
                                                    iv_do          = ls_do-do
-                                                   iv_longtextid  = 'Z010' ).
+                                                   iv_longtextid  = 'Z062' ).
+        "ETA - Z067
+        <lfs_result>-eta = get_longtext_result_do( it_longtext_do = lt_longtext_do
+                                                   iv_do          = ls_do-do
+                                                   iv_longtextid  = 'Z067' ).
         "Container No - Z006
         <lfs_result>-ContainerNo = get_longtext_result_do( it_longtext_do = lt_longtext_do
                                                            iv_do          = ls_do-do
                                                            iv_longtextid  = 'Z006' ).
+        "Port of destination - Z060 (cảng đến)
+        <lfs_result>-PortOfDestination = get_longtext_result_do( it_longtext_do = lt_longtext_do
+                                                                 iv_do          = ls_do-do
+                                                                 iv_longtextid  = 'Z060' ).
 
       ENDIF.
+      CLEAR ls_do.
 
       "Country of Origin - Fix Text VIETNAM
       <lfs_result>-CountryOfOrigin = 'VIETNAM'.
 
-      "Thông tin user tự điền (FS ghi "Điền text"): Invoice#, MB/L, HB/L, ETA - cấp header,
+      "Thông tin user tự điền (FS ghi "Điền text"): Invoice#, MB/L, HB/L - cấp header,
       "mọi dòng của Pro-forma invoice dùng chung
       READ TABLE lt_ci_text INTO DATA(ls_ci_text) WITH KEY ProFormaInvoice = ls_key-proformainvoice.
       IF sy-subrc = 0.
         <lfs_result>-Invoice = ls_ci_text-InvoiceNo.
         <lfs_result>-MBL     = ls_ci_text-MBL.
         <lfs_result>-HBL     = ls_ci_text-HBL.
-        <lfs_result>-ETA     = ls_ci_text-ETA.
-        "Vessel Name / ETD: có điền tay thì lấy giá trị điền, không thì giữ long text
+        "Vessel Name / ETD / ETA / Container No / Port of destination: có điền tay thì lấy giá trị điền, không thì giữ long text
         IF ls_ci_text-VesselName IS NOT INITIAL.
           <lfs_result>-VesselName = ls_ci_text-VesselName.
         ENDIF.
         IF ls_ci_text-ETD IS NOT INITIAL.
           <lfs_result>-ETD = ls_ci_text-ETD.
+        ENDIF.
+        IF ls_ci_text-ETA IS NOT INITIAL.
+          <lfs_result>-ETA = ls_ci_text-ETA.
+        ENDIF.
+        IF ls_ci_text-ContainerNo IS NOT INITIAL.
+          <lfs_result>-ContainerNo = ls_ci_text-ContainerNo.
+        ENDIF.
+        IF ls_ci_text-PortOfDestination IS NOT INITIAL.
+          <lfs_result>-PortOfDestination = ls_ci_text-PortOfDestination.
         ENDIF.
       ENDIF.
       CLEAR ls_ci_text.
@@ -1327,17 +1326,6 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
     ENDIF.
 
     io_response->set_data( ct_result ).
-  ENDMETHOD.
-
-
-  METHOD get_longtext_result_billing.
-    READ TABLE it_longtext_billing INTO DATA(ls_longtext) WITH KEY entity
-      COMPONENTS %key-BillingDocument = iv_billing
-                 %key-Language        = sy-langu
-                 %key-LongTextID      = iv_longtextid.
-    IF sy-subrc = 0.
-      rv_data = ls_longtext-LongText.
-    ENDIF.
   ENDMETHOD.
 
 

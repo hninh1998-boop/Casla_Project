@@ -9,7 +9,6 @@ define root custom entity zce_ci
       // I_BillingDocument
       DateCI              : fkdat; // BillingDocumentDate
       PortOfLoading       : abap.char(70); // IncotermsLocation1
-      PortOfDestination   : abap.char(70); // IncotermsLocation2
       PriceTerm           : abap.char(35); // IncotermsClassification + IncotermsTransferLocation
       SalesOrganization   : vkorg; // SalesOrganization
       Customer            : kunrg; // PayerParty
@@ -29,12 +28,11 @@ define root custom entity zce_ci
       // I_ProductBasicTextTP_2
       AZTID               : abap.string; // ProductLongText
 
-      // Long text Billing - I_BillingDocumentTP
+      // Long text DO - I_OutboundDeliveryTP (BA 25/12/2026), có điền tay thì lấy giá trị điền
       VesselName          : abap.string; // Z038
-
-      // Long text DO - I_OutboundDeliveryTP
       ContainerNo         : abap.string; // Z006
-      ETD                 : abap.string; // Z010
+      ETD                 : abap.string; // Z062
+      PortOfDestination   : abap.string; // Z060
 
       // Get by logic
       ToCI                : abap.string; // I_BusinessPartner
@@ -45,11 +43,11 @@ define root custom entity zce_ci
       // Fix data
       CountryOfOrigin     : abap.char(20); // VIETNAM
 
-      // Điền text (Invoice, MB/L, HB/L, ETA) - bảng ztb_ci_text, nút Cập nhật thông tin in
+      // Điền text (Invoice, MB/L, HB/L) - bảng ztb_ci_text, nút Cập nhật thông tin in
       Invoice             : abap.string;
       MBL                 : abap.string;
       HBL                 : abap.string;
-      ETA                 : abap.string;
+      ETA                 : abap.string; // Long text DO Z067, có điền tay thì lấy giá trị điền
       HTSCode             : abap.string; // FS v9: HS code theo app Khai báo mô tả hàng hóa
       QuartzSlabs         : abap.string;
       Bank                : abap.char(20); // FS v9: ngân hàng user chọn ở popup in

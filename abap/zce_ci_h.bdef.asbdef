@@ -8,11 +8,11 @@ lock master
 authorization master ( instance )
 {
   update;
-  field ( readonly ) ProFormaInvoice, ToCI, DateCI, PO, ContainerNo, PortOfLoading, PortOfDestination,
+  field ( readonly ) ProFormaInvoice, ToCI, DateCI, PO, PortOfLoading,
                      PriceTerm, CountryOfOrigin, SalesOrganization, Customer;
   association _Item;
 
-  // Change header: sửa Invoice#, MB/L, HB/L, Vessel, ETD, ETA cho nhiều invoice cùng lúc trên danh sách
+  // Change header: sửa Invoice#, MB/L, HB/L, Vessel, ETD, ETA, Container No, Port of destination cho nhiều invoice cùng lúc trên danh sách
   action updCIText parameter zabs_ci_text;
 
   // In / Export: zabs_ci_param = 10.HTS CODE / 12. user chọn ở popup trước khi in

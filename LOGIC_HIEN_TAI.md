@@ -11,7 +11,7 @@
 | Query | `ZCL_CE_CI_Q` → `ZCL_CE_CI_F01=>main` (toàn bộ logic lấy dữ liệu) |
 | Behavior | `ZBP_CE_CI_H` (in PDF CI/PL, Excel, Change header, sửa N.W/G.W) |
 | Excel | `ZCL_CE_CI_XLSX` (tự sinh xlsx, logo lấy từ ảnh trong template `zci_pdf`) |
-| Bảng Z | `ZTB_CI_TEXT` (Invoice#, MB/L, HB/L, Vessel, ETD, ETA theo Pro-forma, item = 000000), `ZTB_CI_ITEM` (N.W/G.W điền tay theo Pro-forma + billing item + batch) |
+| Bảng Z | `ZTB_CI_TEXT` (Invoice#, MB/L, HB/L, Vessel, ETD, ETA, Container No, Port of destination theo Pro-forma, item = 000000), `ZTB_CI_ITEM` (N.W/G.W điền tay theo Pro-forma + billing item + batch) |
 | Template PDF | `zcore_tb_temppdf` id `zci_pdf` (CI), `zpl_pdf` (PL). Đây là dữ liệu: client 080 không có, nằm ở client 100. Bản thiết kế = 2 file XDP trong thư mục FS |
 | Bỏ không dùng | `zce_ci` + `zbp_ce_ci` (entity phẳng cũ, không có trong service), `zce_ci_vh_hts`, `zce_ci_vh_slabs`, `zcl_ce_ci_vh` (dropdown nay nằm cứng trong FE) |
 
@@ -28,8 +28,8 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - **AZT ID** = `I_SalesOrderItem.MaterialByCustomer`. **Vendor ID** = cố định 223637.
 - **Quantity** = BillingQuantity. **Amount** = ConditionAmount ZPR0 (không có thì ZPR2). **Unit price** = Amount / Quantity.
 - **LOT** = `D_(Z_SHADE_1 của batch)_(mmddyyyy từ 6 số đầu của batch)(Z_CHE_DO_MAI của material)`. Batch lấy từ delivery item TAN; nếu item đã tách batch thì lấy các item con (`HigherLvlItmOfBatSpltItm`). Thiếu 1 trong 3 phần thì không có lot. Lot trên header = gộp các lot, không lặp lại.
-- **Vessel** = long text Z038 của billing. **ETD** = long text Z010 của **delivery** (FS ghi lấy từ header text của Pro-forma). **Container No** = long text Z006 của delivery. Có giá trị điền tay ở `ZTB_CI_TEXT` thì Vessel và ETD lấy giá trị điền tay.
-- **Port of loading / destination** = IncotermsLocation1 / 2. **Price term** = IncotermsClassification + " " + TransferLocation. **Country of origin** = "VIETNAM".
+- **Vessel** = Z038, **ETD** = Z062, **ETA** = Z067, **Container No** = Z006, **Port of destination** = Z060: long text header của **OD** (từ 25/12/2026, xem mục 7). Có giá trị điền tay ở `ZTB_CI_TEXT` thì lấy giá trị điền tay. Cả hai trống thì để trống.
+- **Port of loading** = IncotermsLocation1 của billing. **Price term** = IncotermsClassification + " " + TransferLocation. **Country of origin** = "VIETNAM".
 - **Size L/W/H**: lấy từ `I_ProductUnitsOfMeasure` (ưu tiên đơn vị bán); không có thì lấy classification MARA `Z_CHIEU_DAI` / `Z_CHIEU_RONG` / `Z_DO_DAY_2`.
 - **SQM**: UoM có M2 → Qty × Denominator / Numerator; base unit là M2 → Qty × Numerator / Denominator; làm tròn 2 số lẻ.
 - **N.W / G.W** (Packing List, theo từng batch):
@@ -39,7 +39,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 
 ## 3. Màn hình (FE)
 - **List**: 1 dòng / Pro-forma, gồm To, Invoice#, Date, PO, MB/L, HB/L, Vessel, ETD, ETA, Container, các Port, Price term, Origin.
-  - Nút **Change header** (chọn nhiều dòng): nhập Invoice#, MB/L, HB/L, Vessel, ETD, ETA. Để trống = giữ nguyên, nhập "D" = xóa.
+  - Nút **Change header** (chọn nhiều dòng): nhập Invoice#, MB/L, HB/L, Vessel, ETD, ETA, Container No, Port of destination. Để trống = giữ nguyên, nhập "D" = xóa.
   - Menu **Export PDF** (Commercial Invoice / Packing List) và **Export Excel** (CI / PL). Trước khi in luôn hiện popup "Thông tin in" gồm 10. HTS CODE và 12., cả hai là MultiComboBox với danh sách **cố định trong FE**: HTS = 6810990020 / 6810990040 / 70200060; mục 12 = 7 lựa chọn QUARTZ/GLASS. Giá trị chọn được ghép bằng ", ". Nhiều Pro-forma → 1 file PDF gộp, hoặc 1 file xlsx với mỗi Pro-forma 1 sheet.
 - **Object Page**: sửa được các trường header bằng Edit/Save chuẩn. Bảng Items là các dòng batch; nút Edit chỉ mở N.W/G.W cho dòng có product group khác 320001.
   - Cột hiện có: PO, Material, AZT, Vendor, Qty, N.W, G.W, L/W/H, LOT, Unit price, Amount.
@@ -57,8 +57,8 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 
 ## 5. Điểm lệch / lỗi nhỏ đã thấy
 1. Cột Sales Organization trên danh sách luôn trống (main không đổ giá trị). Filter vẫn đúng.
-2. ETD lấy Z010 của delivery, còn FS ghi lấy header text của Pro-forma.
-3. PO và Container chỉ lấy theo dòng đầu (1 PO / 1 delivery cho mỗi Pro-forma).
+2. (Hết từ 25/12/2026 - ETD theo yêu cầu mới lấy Z062 của OD.)
+3. PO, Container và các long text OD khác chỉ lấy theo dòng đầu (1 PO / 1 delivery cho mỗi Pro-forma).
 4. To nối Name2–4 không có dấu cách. Địa chỉ chưa xử lý dấu phẩy cuối như FS.
 5. DISCOUNT / CLAIM bằng 0 vẫn in ra.
 6. Template là dữ liệu từng client (080 không có) → mỗi hệ thống phải upload lại qua app Template PDF.
@@ -104,3 +104,20 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Chưa test được Price Adjustment: client 100 chưa có dữ liệu ZC05/ZC06.
 
 **Còn mở**
+
+## 7. REMARKS lấy long text OD (BA gửi 25/12/2026, TR AK3K909603)
+| Mục | Trước | Từ 25/12/2026 | Điền tay |
+|---|---|---|---|
+| 3. Vessel name | Z038 của billing | Z038 của OD | có |
+| 4. ETD | Z010 của OD | Z062 (Estimated Of Delivery) của OD | có |
+| 5. ETA | chỉ điền tay | Z067 của OD | có |
+| 6. Container No. | Z006 của OD, không sửa được | Z006 của OD | **mới** |
+| 7. Port of loading | IncotermsLocation1 | không đổi | không |
+| 8. Port of destination | IncotermsLocation2 của billing | Z060 của OD | **mới** |
+
+- OD = `ReferenceSDDocument` (category J) của dòng billing đầu tiên. Áp dụng cho CI và PL, cả PDF, Excel, danh sách và màn hình chi tiết (dùng chung `ZCL_CE_CI_F01=>main`).
+- Đúng như mô tả của BA: OD trống thì để trống, **không** lùi về nguồn cũ (text billing, Z010, IncotermsLocation2). Báo cáo CO và Integration ECUS thì vẫn lùi về IncotermsLocation2 khi Z060 trống.
+- `ZTB_CI_TEXT` thêm cột `CONTAINER_NO`, `PORT_DEST`; `ZI_CI_TEXT`, `ZABS_CI_TEXT` thêm 2 field; `PortOfDestination` ở `ZCE_CI` / `ZCE_CI_H` đổi char 70 → string; BDEF `ZCE_CI_H` bỏ readonly 2 field này.
+- Bỏ đoạn đọc long text billing và method `get_longtext_result_billing` (không còn dùng).
+- FE: popup Change header thêm 2 ô Container No, Port of destination.
+- Không đổi template XDP.

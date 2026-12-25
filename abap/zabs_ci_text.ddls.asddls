@@ -14,4 +14,8 @@ define abstract entity zabs_ci_text
   ETD                : abap.string(0);
   @EndUserText.label : 'ETA'
   ETA                : abap.string(0);
+  @EndUserText.label : 'Container No'
+  ContainerNo        : abap.string(0);
+  @EndUserText.label : 'Port of destination'
+  PortOfDestination  : abap.string(0);
 }

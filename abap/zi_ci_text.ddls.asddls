@@ -12,6 +12,8 @@ define view entity zi_ci_text
       eta         as ETA,
       vessel_name as VesselName,
       etd         as ETD,
+      container_no as ContainerNo,
+      port_dest   as PortOfDestination,
       changed_by  as ChangedBy,
       changed_at  as ChangedAt
 }

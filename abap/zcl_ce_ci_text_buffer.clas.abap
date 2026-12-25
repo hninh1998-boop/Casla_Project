@@ -5,7 +5,7 @@ CLASS zcl_ce_ci_text_buffer DEFINITION
 
   PUBLIC SECTION.
     " Giữ dữ liệu điền tay tới lúc save (saver của ZBP_CE_CI_H)
-    TYPES: tt_ci_text TYPE STANDARD TABLE OF ztb_ci_text WITH EMPTY KEY, " header: Invoice#, MB/L, HB/L, Vessel, ETD, ETA
+    TYPES: tt_ci_text TYPE STANDARD TABLE OF ztb_ci_text WITH EMPTY KEY, " header: Invoice#, MB/L, HB/L, Vessel, ETD, ETA, Container No, Port of destination
            tt_ci_item TYPE STANDARD TABLE OF ztb_ci_item WITH EMPTY KEY. " item: N.W, G.W
 
     CLASS-METHODS set_data

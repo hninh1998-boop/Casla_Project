@@ -12,12 +12,12 @@ define root custom entity zce_ci_h
       PO                : bstkd;
       MBL               : abap.string;        // Điền tay
       HBL               : abap.string;        // Điền tay
-      VesselName        : abap.string;        // Long text Z038, có điền tay thì lấy giá trị điền
-      ETD               : abap.string;        // Long text DO Z010, có điền tay thì lấy giá trị điền
-      ETA               : abap.string;        // Điền tay
-      ContainerNo       : abap.string;
+      VesselName        : abap.string;        // Long text DO Z038, có điền tay thì lấy giá trị điền
+      ETD               : abap.string;        // Long text DO Z062, có điền tay thì lấy giá trị điền
+      ETA               : abap.string;        // Long text DO Z067, có điền tay thì lấy giá trị điền
+      ContainerNo       : abap.string;        // Long text DO Z006, có điền tay thì lấy giá trị điền
       PortOfLoading     : abap.char(70);
-      PortOfDestination : abap.char(70);
+      PortOfDestination : abap.string;        // Long text DO Z060, có điền tay thì lấy giá trị điền
       PriceTerm         : abap.char(35);
       CountryOfOrigin   : abap.char(20);
 

@@ -21,7 +21,7 @@ builder:
           name: ZCI_OV4
           description: Commercial Invoice
           package: ZPK_CI
-          transport: AK3K909475
+          transport: AK3K909603
         exclude:
           - /test/
           - /localService/

@@ -14,6 +14,8 @@ define table ztb_ci_text {
   eta          : abap.string(0);
   vessel_name  : abap.string(0);
   etd          : abap.string(0);
+  container_no : abap.string(0);
+  port_dest    : abap.string(0);
   changed_by   : syuname;
   changed_at   : utcl;
 

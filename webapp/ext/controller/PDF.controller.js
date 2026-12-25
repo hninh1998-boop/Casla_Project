@@ -182,7 +182,8 @@ sap.ui.define([
         },
 
         /* ================================================================
-         *  CHANGE HEADER - Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA cho nhiều Pro-forma invoice cùng lúc
+         *  CHANGE HEADER - Invoice#, MB/L, HB/L, Vessel Name, ETD, ETA, Container No, Port of destination
+         *  cho nhiều Pro-forma invoice cùng lúc
          *  (sửa từng invoice thì vào màn hình chi tiết → Edit / Save)
          *  Gọi action updCIText rồi refresh cả bảng, để mọi dòng cùng invoice hiện giá trị mới ngay
          * ================================================================ */
@@ -211,14 +212,17 @@ sap.ui.define([
                     HBL: fnInput(),
                     VesselName: fnInput(),
                     ETD: fnInput(),
-                    ETA: fnInput()
+                    ETA: fnInput(),
+                    ContainerNo: fnInput(),
+                    PortOfDestination: fnInput()
                 };
                 var aItems = [
                     new Text({ text: "Để trống = giữ nguyên giá trị đang có, nhập D = xóa giá trị." })
                         .addStyleClass("sapUiSmallMarginBottom")
                 ];
                 [["InvoiceNo", "Invoice#"], ["MBL", "MB/L#"], ["HBL", "HB/L#"], ["VesselName", "Vessel Name"],
-                 ["ETD", "ETD"], ["ETA", "ETA"]]
+                 ["ETD", "ETD"], ["ETA", "ETA"],
+                 ["ContainerNo", "Container No"], ["PortOfDestination", "Port of destination"]]
                     .forEach(function (aField) {
                         aItems.push(new Label({ text: aField[1], labelFor: that._textInputs[aField[0]] }));
                         aItems.push(that._textInputs[aField[0]]);
@@ -252,6 +256,8 @@ sap.ui.define([
             this._textInputs.VesselName.setValue("").setPlaceholder(oRow.VesselName || "");
             this._textInputs.ETD.setValue("").setPlaceholder(oRow.ETD || "");
             this._textInputs.ETA.setValue("").setPlaceholder(oRow.ETA || "");
+            this._textInputs.ContainerNo.setValue("").setPlaceholder(oRow.ContainerNo || "");
+            this._textInputs.PortOfDestination.setValue("").setPlaceholder(oRow.PortOfDestination || "");
 
             this._textContexts = aInvoiceContexts;
             this._textDialog.open();
