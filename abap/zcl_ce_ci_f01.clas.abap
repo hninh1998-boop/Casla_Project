@@ -664,6 +664,16 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         AND Item        = '000000'         "thông tin cấp header, lưu ở dòng item = 000000
     INTO TABLE @DATA(lt_ci_text).
 
+    "2.6c. Số Commercial Invoice bên app Integration ECUS (popup Header Change) - zecus_hdr, chỉ có sau khi bấm Save bên ECUS
+    SELECT FROM zecus_hdr
+    FIELDS
+        billingdocument   AS ProFormaInvoice,
+        commercialinvoice AS InvoiceNo
+    WHERE
+        billingdocument       IN @lr_ci_text_inv
+        AND commercialinvoice <> ''
+    INTO TABLE @DATA(lt_ecus_inv).
+
     "2.8. Long text DO - I_OutboundDeliveryTP
     "(1) - Lấy dữ liệu DO
     SELECT FROM I_BillingDocumentItem AS a
@@ -989,11 +999,21 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
       "Country of Origin - Fix Text VIETNAM
       <lfs_result>-CountryOfOrigin = 'VIETNAM'.
 
-      "Thông tin user tự điền (FS ghi "Điền text"): Invoice#, MB/L, HB/L - cấp header,
+      "Invoice# - BA 25/12/2026: lấy số Commercial Invoice bên app Integration ECUS
+      READ TABLE lt_ecus_inv INTO DATA(ls_ecus_inv) WITH KEY ProFormaInvoice = ls_key-proformainvoice.
+      IF sy-subrc = 0.
+        <lfs_result>-Invoice = condense( CONV string( ls_ecus_inv-InvoiceNo ) ).
+      ENDIF.
+      CLEAR ls_ecus_inv.
+
+      "Thông tin user tự điền (FS ghi "Điền text"): MB/L, HB/L - cấp header,
       "mọi dòng của Pro-forma invoice dùng chung
       READ TABLE lt_ci_text INTO DATA(ls_ci_text) WITH KEY ProFormaInvoice = ls_key-proformainvoice.
       IF sy-subrc = 0.
-        <lfs_result>-Invoice = ls_ci_text-InvoiceNo.
+        "Invoice#: có điền tay thì lấy giá trị điền, không thì giữ số bên ECUS
+        IF ls_ci_text-InvoiceNo IS NOT INITIAL.
+          <lfs_result>-Invoice = ls_ci_text-InvoiceNo.
+        ENDIF.
         <lfs_result>-MBL     = ls_ci_text-MBL.
         <lfs_result>-HBL     = ls_ci_text-HBL.
         "Vessel Name / ETD / ETA / Container No / Port of destination: có điền tay thì lấy giá trị điền, không thì giữ long text
@@ -1330,13 +1350,20 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
 
 
   METHOD get_longtext_result_do.
+    "Text trên OD lưu bằng tiếng Anh → đọc 'E' trước (không phụ thuộc ngôn ngữ đăng nhập, giống app ECUS),
+    "không có thì lấy theo ngôn ngữ đăng nhập
     READ TABLE it_longtext_do INTO DATA(ls_longtext) WITH KEY entity
       COMPONENTS %key-OutboundDelivery = iv_do
                  %key-LongTextID = iv_longtextid
-                 %key-Language = sy-langu.
-    IF sy-subrc = 0.
-      rv_data = ls_longtext-LongText.
+                 %key-Language = 'E'.
+    IF sy-subrc <> 0 OR ls_longtext-LongText IS INITIAL.
+      CLEAR ls_longtext.
+      READ TABLE it_longtext_do INTO ls_longtext WITH KEY entity
+        COMPONENTS %key-OutboundDelivery = iv_do
+                   %key-LongTextID = iv_longtextid
+                   %key-Language = sy-langu.
     ENDIF.
+    rv_data = ls_longtext-LongText.
   ENDMETHOD.
 
 

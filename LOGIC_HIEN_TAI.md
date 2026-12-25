@@ -28,6 +28,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - **AZT ID** = `I_SalesOrderItem.MaterialByCustomer`. **Vendor ID** = cố định 223637.
 - **Quantity** = BillingQuantity. **Amount** = ConditionAmount ZPR0 (không có thì ZPR2). **Unit price** = Amount / Quantity.
 - **LOT** = `D_(Z_SHADE_1 của batch)_(mmddyyyy từ 6 số đầu của batch)(Z_CHE_DO_MAI của material)`. Batch lấy từ delivery item TAN; nếu item đã tách batch thì lấy các item con (`HigherLvlItmOfBatSpltItm`). Thiếu 1 trong 3 phần thì không có lot. Lot trên header = gộp các lot, không lặp lại.
+- **Invoice#** = số Commercial Invoice bên app Integration ECUS (`ZECUS_HDR-COMMERCIALINVOICE`, từ 25/12/2026, xem mục 8). Có số điền tay ở `ZTB_CI_TEXT` thì lấy số điền tay. Cả hai trống thì để trống.
 - **Vessel** = Z038, **ETD** = Z062, **ETA** = Z067, **Container No** = Z006, **Port of destination** = Z060: long text header của **OD** (từ 25/12/2026, xem mục 7). Có giá trị điền tay ở `ZTB_CI_TEXT` thì lấy giá trị điền tay. Cả hai trống thì để trống.
 - **Port of loading** = IncotermsLocation1 của billing. **Price term** = IncotermsClassification + " " + TransferLocation. **Country of origin** = "VIETNAM".
 - **Size L/W/H**: lấy từ `I_ProductUnitsOfMeasure` (ưu tiên đơn vị bán); không có thì lấy classification MARA `Z_CHIEU_DAI` / `Z_CHIEU_RONG` / `Z_DO_DAY_2`.
@@ -121,3 +122,10 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Bỏ đoạn đọc long text billing và method `get_longtext_result_billing` (không còn dùng).
 - FE: popup Change header thêm 2 ô Container No, Port of destination.
 - Không đổi template XDP.
+
+## 8. Invoice# lấy từ app Integration ECUS + ngôn ngữ text OD (25/12/2026, TR AK3K909603)
+- Nguồn: `ZECUS_HDR-COMMERCIALINVOICE`, key = số Pro-forma (F8). CI chỉ **đọc**, không ghi gì sang ECUS.
+- Thứ tự: số điền tay (Change header bên CI) → số ECUS → trống. Nhập "D" chỉ xóa số điền tay, Invoice# quay về số ECUS.
+- Số trên popup Header Change bên ECUS lần đầu chỉ là số đề xuất; chưa bấm Save thì chưa có trong bảng nên CI trống.
+- In đủ cả đuôi sau dấu chấm (vd `CQ-AT/0001-2026.12`) như ảnh BA gửi. Form CI (KH) đá bên ECUS cắt đuôi, khi đó các Pro-forma cùng Booking trùng một số.
+- Text OD (Z038, Z062, Z067, Z006, Z060): đọc bản tiếng Anh trước, không có mới đọc theo ngôn ngữ đăng nhập. Trước đó đăng nhập tiếng Việt thì các mục này trống.
