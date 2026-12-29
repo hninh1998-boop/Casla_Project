@@ -403,6 +403,7 @@ sap.ui.define([
                 setKeyLink(oController, oTable);
                 setAmountWithoutCurrency(oTable);
                 setRowHighlight(oTable);
+                setAddressWidth(oTable);
             }
             // BA 21/12: ô số = 0 → để trống (giống Excel), cả 2 tab; chạy sau setAmountWithoutCurrency
             setZeroBlank(oTable);
@@ -413,13 +414,14 @@ sap.ui.define([
             }
         });
         fnDecorate();
-        setAddressWidth(oTable);
     }
 
-    // BA 29/12: địa chỉ dài → nới cột Payer Address 1 lần lúc mở app (user vẫn kéo lại được)
+    // BA 29/12: địa chỉ dài → nới cột Payer Address. SmartTable tự tính lại bề rộng (rem, tối đa ~20) sau khi
+    // có dữ liệu nên phải đặt lại sau mỗi lần bảng render; user tự kéo cột thì bề rộng là px → giữ nguyên.
     function setAddressWidth(oTable) {
         oTable.getColumns().forEach(function (oColumn) {
-            if (getColumnKey(oColumn) === "PayerAddress" && !(parseFloat(oColumn.getWidth()) > 20)) {
+            var sWidth = oColumn.getWidth() || "";
+            if (getColumnKey(oColumn) === "PayerAddress" && /rem$/.test(sWidth) && parseFloat(sWidth) <= 21) {
                 oColumn.setWidth("34rem");
             }
         });
