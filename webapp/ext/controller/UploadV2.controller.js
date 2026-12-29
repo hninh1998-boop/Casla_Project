@@ -17,8 +17,12 @@ sap.ui.define([
 ], function (ControllerExtension, MessageToast, MessageBox, File, ExcelJS) {
 	"use strict";
 
-	// Số bộ cột đóng phối của bảng ZTB_IN_CONTAINER (FPT) = số lần tối đa
-	var MAX_LAN = 10;
+	// NINHNH - update ngày 29/12/2026 - BA bỏ giới hạn 10 lần đóng phối:
+	// - Lần 1..10: danh sách (ZC_IN_CONTAINER) có sẵn 10 bộ cột Sldongphoi1..10
+	// - Lần 11 trở đi: nằm ở bảng ZTB_IN_CONT_DP của FPT, đọc qua entity ZI_IN_CONT_DP_ALL (xem _readLanTu11)
+	var SLOT_LAN = 10;   // số bộ cột trên danh sách (tên cũ: MAX_LAN)
+	var DP_ENTITY = "/ZI_IN_CONT_DP_ALL";
+	var DP_CHUNK = 20;   // số OD item trong 1 lần đọc (tránh câu lọc quá dài)
 
 	// Tiêu đề + mô tả cột B..U, theo đúng file BA "Template_Dong_Phoi (Chot).xlsx".
 	// BE kiểm tra dòng 1: cột D = "Outbound Delivery", cột J = "Lần đóng phối" (để chặn chọn nhầm file).
@@ -34,7 +38,7 @@ sap.ui.define([
 		{ col: "G", head: "Tên thành phẩm", desc: "Cột thông tin link từ số OD", width: 22 },
 		{ col: "H", head: "Số lượng", desc: "Cột thông tin link từ số OD", width: 12 },
 		{ col: "I", head: "Plant", desc: "Cột thông tin link từ số OD", width: 8 },
-		{ col: "J", head: "Lần đóng phối", desc: "Đóng phối: nhập lần đóng phối 1, 2, 3… (đánh số theo từng Container, tối đa " + MAX_LAN + ")\nKhông đóng phối: để trống\nĐịnh dạng: Number", width: 18 },
+		{ col: "J", head: "Lần đóng phối", desc: "Đóng phối: nhập lần đóng phối 1, 2, 3… (đánh số theo từng Container, không giới hạn số lần)\nKhông đóng phối: để trống\nĐịnh dạng: Number", width: 18 },
 		{ col: "K", head: "SL đóng phối", desc: "Số lượng của dòng hàng trong lần đóng phối này\nKhông đóng phối: để trống (lấy đủ Số lượng)\nĐịnh dạng: Number", width: 18 },
 		{ col: "L", head: "Số cái/Thùng", desc: "Nhập số cái/thùng của dòng hàng trong lần đóng này\nĐịnh dạng: Number (số nguyên)", width: 18 },
 		{ col: "M", head: "Số Thùng", desc: "Nhập số thùng\nĐóng phối: các dòng cùng Container + cùng Lần đóng phối điền GIỐNG NHAU\nĐịnh dạng: Number", width: 20 },
@@ -168,8 +172,46 @@ sap.ui.define([
 			});
 		},
 
+		// NINHNH - update ngày 29/12/2026 - đọc các lần đóng phối từ 11 trở đi của những OD item đang chọn.
+		// Trả về Promise -> object { "OD/item": [ { n, sl, soCai, soThung, soKg, kt } ] }.
+		// Đọc lỗi thì Promise bị reject -> KHÔNG tạo file: file thiếu lần 11+ mà upload lại sẽ làm mất các lần đó.
+		_readLanTu11: function (aItems) {
+			var oModel = this.base.getExtensionAPI().getModel();
+			var aReads = [];
+			for (var i = 0; i < aItems.length; i += DP_CHUNK) {
+				var sItems = aItems.slice(i, i + DP_CHUNK).map(function (it) {
+					return "(OutboundDelivery eq '" + it.OutboundDelivery + "' and OutboundDeliveryItem eq '" + it.OutboundDeliveryItem + "')";
+				}).join(" or ");
+				var oList = oModel.bindList(DP_ENTITY, undefined, undefined, undefined, {
+					$filter: "LanDongPhoi gt " + SLOT_LAN + " and (" + sItems + ")",
+					$orderby: "OutboundDelivery,OutboundDeliveryItem,LanDongPhoi,Uuid"
+				});
+				aReads.push(oList.requestContexts(0, Infinity));
+			}
+			return Promise.all(aReads).then(function (aResults) {
+				var mLan = {};
+				var oSeen = {};
+				aResults.forEach(function (aCtx) {
+					aCtx.forEach(function (oCtx) {
+						var d = oCtx.getObject();
+						var sKey = d.OutboundDelivery + "/" + d.OutboundDeliveryItem;
+						// 1 OD item có thể có 2-3 dòng cũ trùng ở ZTB_IN_CONTAINER -> view trả lặp, chỉ lấy 1 lần
+						if (oSeen[sKey + "/" + d.LanDongPhoi]) {
+							return;
+						}
+						oSeen[sKey + "/" + d.LanDongPhoi] = true;
+						(mLan[sKey] = mLan[sKey] || []).push({
+							n: Number(d.LanDongPhoi), sl: toNum(d.SlDongPhoi), soCai: toNum(d.SoCaiThung),
+							soThung: toNum(d.SoThung), soKg: toNum(d.SoKg), kt: d.KichThuocThung || ""
+						});
+					});
+				});
+				return mLan;
+			});
+		},
+
 		// Tải template dọc, có sẵn dữ liệu của các dòng đang chọn trên danh sách
-		// - Item đóng phối (Dongphoi = 'X'): mỗi lần đã có (SL đóng phối n > 0) ra 1 dòng, J = n
+		// - Item đóng phối (Dongphoi = 'X'): mỗi lần đã có (SL đóng phối n > 0) ra 1 dòng, J = n (cả lần 11 trở đi)
 		// - Item đóng thường: 1 dòng, J/K để trống, L..O lấy Số cái / Số thùng / Số KG / KT thùng
 		onTempDownloadV2: function () {
 			var aCtx = this.base.getExtensionAPI().getSelectedContexts() || [];
@@ -178,9 +220,33 @@ sap.ui.define([
 				return;
 			}
 
+			// NINHNH - update ngày 29/12/2026 - đọc lần 11 trở đi trước, đọc xong mới tạo file
+			var that = this;
+			var aSel = aCtx.map(function (oCtx) { return oCtx.getObject(); });
+			var aPhoi = aSel.filter(function (it) { return it.Dongphoi === "X"; });
+			var oDialog = this._oUploadDialogV2;
+			if (oDialog) {
+				oDialog.setBusy(true);
+			}
+			this._readLanTu11(aPhoi).then(function (mLan) {
+				if (oDialog) {
+					oDialog.setBusy(false);
+				}
+				that._createTemplateV2(aSel, mLan);
+			}, function (oError) {
+				if (oDialog) {
+					oDialog.setBusy(false);
+				}
+				MessageBox.error("Không đọc được các lần đóng phối từ 11 trở đi nên chưa tạo file. " + ((oError && oError.message) || ""),
+					{ title: "Lỗi tải template v2" });
+			});
+		},
+
+		// NINHNH - update ngày 29/12/2026 - tách từ onTempDownloadV2 (nội dung file giữ như cũ, thêm lần 11 trở đi)
+		// aSel = các dòng đang chọn; mLan = kết quả của _readLanTu11
+		_createTemplateV2: function (aSel, mLan) {
 			var aRows = [];
-			aCtx.forEach(function (oCtx) {
-				var it = oCtx.getObject();
+			aSel.forEach(function (it) {
 				var oBase = {
 					B: it.Container || "", C: it.SoChi || "", D: it.OutboundDelivery || "",
 					E: it.OutboundDeliveryItem || "", F: it.Matnr || "", G: it.Maktx || "",
@@ -190,7 +256,7 @@ sap.ui.define([
 				};
 				var bHasLan = false;
 				if (it.Dongphoi === "X") {
-					for (var n = 1; n <= MAX_LAN; n++) {
+					for (var n = 1; n <= SLOT_LAN; n++) {
 						var sl = toNum(it["Sldongphoi" + n]);
 						if (sl) {
 							bHasLan = true;
@@ -201,6 +267,11 @@ sap.ui.define([
 							}));
 						}
 					}
+					// NINHNH - update ngày 29/12/2026 - lần 11 trở đi
+					(mLan[it.OutboundDelivery + "/" + it.OutboundDeliveryItem] || []).forEach(function (d) {
+						bHasLan = true;
+						aRows.push(Object.assign({}, oBase, { J: d.n, K: d.sl, L: d.soCai, M: d.soThung, N: d.soKg, O: d.kt }));
+					});
 				}
 				if (!bHasLan) {
 					aRows.push(Object.assign({}, oBase, {

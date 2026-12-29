@@ -53,5 +53,15 @@ File test + ảnh PDF: `casla\BE_IN_CONTAINER_UPL_V2\test_18-12\` (dữ liệu t
 - TR **AK3K909692** của FPT (FPT đồng ý cho lưu chung), task AK3K909709. FPT chỉ nên release khi BA test xong.
 - Trước khi deploy đã so bản đang chạy với `bsp_goc_18-12`: giống hệt, không mất thay đổi nào của FPT.
 - Test DEV client 100 (OD 0006000102 item 20 + 30): nút hiện, file lỗi báo đủ 8 lỗi và không ghi, file đúng upload thành công, dialog "Upload File" và Print PDF của FPT chạy bình thường. ✔
-- **Còn giới hạn 10 lần đóng phối** (BE `c_max_lan`, FE `MAX_LAN`). FPT đã có bảng `ZTB_IN_CONT_DP` cho lần 11 trở đi (TR AK3K909692), v2 chưa ghi vào bảng này.
+- Giới hạn 10 lần đóng phối: đã bỏ cùng ngày, xem mục dưới.
 - Deploy app này từ source khác nhánh `z_in_container` sẽ làm mất nút v2.
+
+### 29/12/2026 (tiếp) – BA: bỏ giới hạn 10 lần đóng phối, cùng TR AK3K909692
+- `UploadV2.controller.js`: `MAX_LAN` → `SLOT_LAN` (10 bộ cột trên danh sách); thêm `_readLanTu11` đọc lần ≥ 11 từ `/ZI_IN_CONT_DP_ALL`; tách `_createTemplateV2`. Đọc lỗi thì không tạo file (file thiếu lần mà up lại sẽ mất dữ liệu).
+- `uploadFileDialogV2.fragment.xml` + mô tả cột J: "không giới hạn số lần".
+- BE: `ZCL_IN_CONT_UPL_V2` ghi lần ≥ 11 vào `ZTB_IN_CONT_DP`; service `ZUI_IN_CONTAINER` thêm `expose ZI_IN_CONT_DP_ALL`.
+- Test DEV client 100 (OD 0006000102 item 20 + 30), file ở `casla\BE_IN_CONTAINER_UPL_V2\test_29-12\`:
+  - 15 lần (17 dòng): ghi đủ 17/17, List hiện "5 lần (11-15)" / "2 lần (11-15)", PDF 2 trang đủ 15 lần, tổng 17 cái / 30 thùng / 555 kg. ✔
+  - Tải template (17 dòng) rồi up lại: dữ liệu không đổi. ✔
+  - Up lại ít lần hơn: lần 11–15 cũ được xoá. Up thành đóng thường: hết đóng phối. ✔
+  - File lỗi (lần 1000, trùng lần 12, tổng SL vượt): báo đủ, không ghi. ✔
