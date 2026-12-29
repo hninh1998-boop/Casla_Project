@@ -35,7 +35,7 @@ sap.ui.define([
         { key: "key", label: "Key", columns: ["RowKey"] },
         { key: "so", label: "Sale Order", columns: ["SalesOrganization", "DistributionChannel", "Division",
             "SoldToPartyDisp", "ShipToPartyDisp", "NotifyParty1", "NotifyParty2", "Consignee", "SalesPerson",
-            "Payer", "PayerName",
+            "Payer", "PayerName", "PayerAddress",
             "DocumentDate", "CustomerReference", "SalesOrder", "SalesOrderItem", "SOMaterial", "SOMaterialName",
             "SOMaterialLongText", "OrderQuantity", "SOUnitPrice", "SONetValue", "SOCurrency", "SalesUnit",
             "OverallStatusDisp", "RejectionReasonDisp"] },
@@ -413,6 +413,16 @@ sap.ui.define([
             }
         });
         fnDecorate();
+        setAddressWidth(oTable);
+    }
+
+    // BA 29/12: địa chỉ dài → nới cột Payer Address 1 lần lúc mở app (user vẫn kéo lại được)
+    function setAddressWidth(oTable) {
+        oTable.getColumns().forEach(function (oColumn) {
+            if (getColumnKey(oColumn) === "PayerAddress" && !(parseFloat(oColumn.getWidth()) > 20)) {
+                oColumn.setWidth("34rem");
+            }
+        });
     }
 
     // Test 21/12: bấm Key ở tab Tổng hợp → mở tab Chi tiết batch của Key đó
