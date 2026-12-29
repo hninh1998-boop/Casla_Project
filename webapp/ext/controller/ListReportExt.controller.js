@@ -11,9 +11,10 @@ sap.ui.define([
     "sap/ui/table/RowSettings",
     "sap/m/HBox",
     "sap/m/ActionSheet",
-    "sap/m/Button"
+    "sap/m/Button",
+    "sap/ui/core/format/NumberFormat"
 ], function (MessageToast, MessageBox, BusyDialog, Filter, FilterOperator, Label, Link, Text, CurrencyType,
-    RowSettings, HBox, ActionSheet, Button) {
+    RowSettings, HBox, ActionSheet, Button, NumberFormat) {
     'use strict';
 
     // 2 tab của List Report (manifest quickVariantSelectionX)
@@ -599,14 +600,23 @@ sap.ui.define([
             // Cột tiền = binding ghép (số tiền + loại tiền): có formatter thì UI5 bỏ qua type của binding ghép
             // (mất dấu phân cách hàng nghìn) → tự định dạng bằng type đó trong formatter.
             var oCompositeType = oInfo.parts.length > 1 && !fnOriginal ? oInfo.type : null;
+            // Số lượng (BA 29/12): số chẵn không hiện ".000", số lẻ chỉ hiện phần lẻ thực có (tối đa 3 số lẻ).
+            // Định dạng từ giá trị gốc, không cắt chuỗi đã định dạng (dấu phân cách tùy theo user).
+            var oQuantityFormat = /Quantity$/.test(sKey) && oInfo.parts.length === 1
+                ? NumberFormat.getFloatInstance({ minFractionDigits: 0, maxFractionDigits: 3, groupingEnabled: true })
+                : null;
             var oNew = oTemplate.clone();
             oNew.bindProperty("text", {
-                parts: oInfo.parts.map(function (oPart) { return { path: oPart.path, type: oPart.type }; }),
-                type: oCompositeType ? undefined : oInfo.type,
+                parts: oInfo.parts.map(function (oPart) {
+                    return { path: oPart.path, type: oQuantityFormat ? undefined : oPart.type };
+                }),
+                type: oCompositeType || oQuantityFormat ? undefined : oInfo.type,
                 formatter: function () {
                     var vText;
                     if (oCompositeType) {
                         vText = oCompositeType.formatValue(Array.prototype.slice.call(arguments), "string");
+                    } else if (oQuantityFormat) {
+                        vText = oQuantityFormat.format(arguments[0]);
                     } else {
                         vText = fnOriginal ? fnOriginal.apply(this, arguments) : arguments[0];
                     }
