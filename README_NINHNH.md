@@ -47,3 +47,11 @@ File test + ảnh PDF: `casla\BE_IN_CONTAINER_UPL_V2\test_18-12\` (dữ liệu t
 3. **Kéo dài cột text** (BA chốt 19/12): bảng FPT `ZTB_IN_CONTAINER` P `kich_thuoc_cout` 20→50, Q/R `date_open`/`date_close` 40→100, S/T/U `packing_list`/`note`/`ghichu` 255→1000. Upload v2 kiểm tra theo độ dài mới; mô tả dòng 2 của template ghi "tối đa N ký tự".
    Test 19/12 client 100: 51 ký tự ở P → lỗi "tối đa 50"; file dài đúng giới hạn → List lưu đủ 50/100/100/1000/1000/1000.
    PDF (form FPT): Packing list + Ghi chú hàng in đủ; Ghi chú Container (cột hẹp trang 1) bị cắt khi tràn trang; P/Q/R 1 dòng bị cắt khi dài → cần sửa form XDP nếu muốn in đủ.
+
+## Update 29/12/2026 (NINHNH) – deploy lại nút "Upload File - v2"
+- Lý do: ngày 23/12 FPT deploy app từ source cũ (TR AK3K909619, AK3K909628) nên nút v2 bị mất. Code v2 không đổi, chỉ deploy lại.
+- TR **AK3K909692** của FPT (FPT đồng ý cho lưu chung), task AK3K909709. FPT chỉ nên release khi BA test xong.
+- Trước khi deploy đã so bản đang chạy với `bsp_goc_18-12`: giống hệt, không mất thay đổi nào của FPT.
+- Test DEV client 100 (OD 0006000102 item 20 + 30): nút hiện, file lỗi báo đủ 8 lỗi và không ghi, file đúng upload thành công, dialog "Upload File" và Print PDF của FPT chạy bình thường. ✔
+- **Còn giới hạn 10 lần đóng phối** (BE `c_max_lan`, FE `MAX_LAN`). FPT đã có bảng `ZTB_IN_CONT_DP` cho lần 11 trở đi (TR AK3K909692), v2 chưa ghi vào bảng này.
+- Deploy app này từ source khác nhánh `z_in_container` sẽ làm mất nút v2.
