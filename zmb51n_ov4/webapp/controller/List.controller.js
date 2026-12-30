@@ -77,6 +77,10 @@ sap.ui.define(
 
         var ENTITY_PATH = "/zce_zmb51n";
 
+        // Read-only list of the characteristic fields declared per Main Entity in the config
+        // app (table ZTB_ZMB51N_LOAI) - see _requestConfiguredFieldNames.
+        var CONFIGURED_FIELDS_PATH = "/ZVH_ZMB51N_LOAI";
+
         // Why sap.m.VariantManagement (pure UI control) instead of sap.ui.fl.variants.
         // VariantManagement: the flex control persists the FilterBar's state through the
         // sap.ui.fl / p13n layer, which this app's FilterBar doesn't feed properly -
@@ -1298,6 +1302,39 @@ sap.ui.define(
                 });
             },
 
+            // Keeps only the extra fields that are declared for this Main Entity in the config app,
+            // in the order of EXTRA_FIELDS_BY_MAIN_ENTITY. An undeclared characteristic never gets
+            // a value from the backend, so neither its column nor its filter should show. Read on
+            // every switch, so a config change shows up without reloading the app. TargetField is
+            // maintained by hand: compare it like the backend does (no spaces, ignoring case).
+            // If the config can't be read, show everything rather than hiding data.
+            _requestConfiguredFieldNames: function (sMainEntity, aFieldNames) {
+                if (!aFieldNames.length) {
+                    return Promise.resolve([]);
+                }
+
+                return this.getOwnerComponent()
+                    .getModel()
+                    .bindList(CONFIGURED_FIELDS_PATH, null, [], [new Filter("Nhom", FilterOperator.EQ, sMainEntity)], {
+                        $select: "Nhom,TargetField"
+                    })
+                    .requestContexts(0, 1000)
+                    .then(function (aContexts) {
+                        var mConfigured = {};
+                        aContexts.forEach(function (oContext) {
+                            mConfigured[String(oContext.getProperty("TargetField")).replace(/\s/g, "").toUpperCase()] = true;
+                        });
+                        return aFieldNames.filter(function (sName) {
+                            return mConfigured[sName.toUpperCase()];
+                        });
+                    })
+                    .catch(function (oError) {
+                        /* eslint-disable-next-line no-console */
+                        console.error("Failed to load configured fields for " + sMainEntity, oError);
+                        return aFieldNames;
+                    });
+            },
+
             // Rebuilds table columns + the mdc FilterBar (base @UI.LineItem/@UI.SelectionFields set
             // plus any extra fields for the given Main Entity) and rebinds the table to match, in
             // that order - columns must exist before the rows are bound so autoExpandSelect picks
@@ -1311,13 +1348,25 @@ sap.ui.define(
                 // Suppresses the "modified" (*) marker while the bar is torn down and rebuilt -
                 // the FilterField adds below fire filtersChanged that _onFilterBarFiltersChanged
                 // would otherwise read as a user edit. Cleared in the terminal handler.
-                this._bBuildingFilterBar = true;
-
-                return Promise.all(
-                    aExtraFieldNames.map(function (sName) {
-                        return metadataHelper.requestFieldDetail(this._oMetaModel, ENTITY_PATH, sName);
-                    }, this)
-                )
+                // Rebuilds run one after the other: reading the config takes a round trip, so two
+                // quick Main Entity switches could otherwise finish in the wrong order.
+                this._pFieldsApplied = (this._pFieldsApplied || Promise.resolve())
+                    .catch(function () {})
+                    .then(
+                        function () {
+                            this._bBuildingFilterBar = true;
+                            return this._requestConfiguredFieldNames(sMainEntity, aExtraFieldNames);
+                        }.bind(this)
+                    )
+                    .then(
+                        function (aConfiguredNames) {
+                            return Promise.all(
+                                aConfiguredNames.map(function (sName) {
+                                    return metadataHelper.requestFieldDetail(this._oMetaModel, ENTITY_PATH, sName);
+                                }, this)
+                            );
+                        }.bind(this)
+                    )
                     .then(
                         function (aExtraFields) {
                             this._markIntervalFields(aExtraFields);
@@ -1416,6 +1465,8 @@ sap.ui.define(
                             this._bBuildingFilterBar = false;
                         }.bind(this)
                     );
+
+                return this._pFieldsApplied;
             },
 
             // Built once and reused. The FilterBar underneath is destroyed and rebuilt on every
