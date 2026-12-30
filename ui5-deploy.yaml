@@ -19,7 +19,7 @@ builder:
           authenticationType: reentranceTicket # SAML support for vscode
         app:
           name: ZAPPCATALOG_OV2
-          description: BC tra cứu Business Catalog
+          description: Báo cáo tra cứu Business Catalog
           package: ZPK_APP_CATALOG
           transport: AK3K909736
         exclude:
