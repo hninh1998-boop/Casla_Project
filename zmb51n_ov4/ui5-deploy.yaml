@@ -21,7 +21,7 @@ builder:
           name: ZMB51N_OV4
           description: ZMB51N
           package: ZPK_ZMB51N_MAIN
-          transport: AK3K907552
+          transport: AK3K909730
         exclude:
           - /test/
           - /localService/

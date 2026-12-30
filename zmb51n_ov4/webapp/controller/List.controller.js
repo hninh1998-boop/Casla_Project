@@ -212,6 +212,7 @@ sap.ui.define(
                 "KhachHang4",
                 "ChatLuong4",
                 "NgayMaiMoiNhat4",
+                "TongSoLanMai4",
                 "NgayKiemMoiNhat4",
                 "KhoiLuong4",
                 "MangPhu4",
