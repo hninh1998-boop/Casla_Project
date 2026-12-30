@@ -1297,7 +1297,9 @@ sap.ui.define(
                     this._oVariantManagement.setModified(false);
                 }
 
-                this._applyMainEntityFields(oEvent.getSource().getSelectedKey()).then(function () {
+                // Filter values the user already typed stay for every field the new Main Entity
+                // also has (Posting Date, Material, ...).
+                this._applyMainEntityFields(oEvent.getSource().getSelectedKey(), true).then(function () {
                     oTable.setBusy(false);
                 });
             },
@@ -1340,9 +1342,12 @@ sap.ui.define(
             // that order - columns must exist before the rows are bound so autoExpandSelect picks
             // them up. The FilterBar itself is destroyed and recreated rather than having its
             // filterItems patched in place, since sap.ui.mdc caches PropertyInfo per instance.
-            _applyMainEntityFields: function (sMainEntity) {
+            // bKeepConditions: put the previous bar's filter values back on the fields the new bar
+            // also has. Left out when a view is applied - the view alone decides the values then.
+            _applyMainEntityFields: function (sMainEntity, bKeepConditions) {
                 var oTable = this.byId("materialDocumentsTable"),
                     oHolder = this.byId("filterBarHolder"),
+                    mKeptConditions = null,
                     aExtraFieldNames = EXTRA_FIELDS_BY_MAIN_ENTITY[sMainEntity] || [];
 
                 // Suppresses the "modified" (*) marker while the bar is torn down and rebuilt -
@@ -1389,7 +1394,13 @@ sap.ui.define(
                     )
                     .then(
                         function (oPropertyInfoResult) {
+                            // Read here, not at the start: a rebuild still queued before this one
+                            // has only just put its own values back.
+                            if (bKeepConditions) {
+                                mKeptConditions = this._readFilterBarConditions();
+                            }
                             oHolder.destroyItems();
+                            this._iFilterBarCount = (this._iFilterBarCount || 0) + 1;
 
                             var aPropertyInfo = oPropertyInfoResult.propertyInfo,
                                 // Adapt Filters' Item p13n (add/remove a filter field) works by
@@ -1400,9 +1411,11 @@ sap.ui.define(
                                 // "Generated ID attribute found..." otherwise), so pressing OK would
                                 // silently fail to remove anything without this. createId() gives it
                                 // the same view-prefixed, stable ID shape a plain XML-declared
-                                // control would have. Reused as-is across Main Entity switches -
-                                // oHolder.destroyItems() above always frees it before recreation.
-                                oFilterBar = new FilterBar(this.createId("filterBar"), {
+                                // control would have. The number makes it a new ID on every
+                                // rebuild: mdc remembers a bar's state by ID, and with a reused ID
+                                // it put the PREVIOUS bar's filter values back a few seconds later
+                                // (e.g. after going back to Standard).
+                                oFilterBar = new FilterBar(this.createId("filterBar" + this._iFilterBarCount), {
                                     width: "100%",
                                     liveMode: false,
                                     showGoButton: false,
@@ -1444,7 +1457,8 @@ sap.ui.define(
                                         oFilterBar.addFilterItem(oFilterField);
                                     }
                                 });
-                            });
+                                return mKeptConditions ? this._writeFilterBarConditions(mKeptConditions) : null;
+                            }.bind(this));
                         }.bind(this)
                     )
                     .then(
