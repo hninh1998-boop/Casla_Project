@@ -142,4 +142,4 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Mỗi dòng = tổng `I_BillingDocumentItemPrcgElmnt-ConditionAmount` của Pro-forma, giữ nguyên dấu. Bằng 0 hoặc không có thì ẩn dòng. TOTAL và In words cộng đủ các dòng.
 - Code: `ZCL_CE_CI_F01=>get_adjustments` (+ `ev_freight`, `ev_insurance`), `ZBP_CE_CI_H` (`RowFreight`, `RowInsurance`), `ZCL_CE_CI_XLSX`.
 - Template `zci_pdf` thêm 2 dòng `RowFreight`, `RowInsurance` (occur min=0). **Phải upload lại `Form Commercial Invoice.xdp` trên QAS / PRD** cùng lúc import TR, nếu không TOTAL đã cộng mà PDF không hiện 2 dòng này.
-- Còn mở (có từ trước): "In words" quá dài bị cắt cuối câu trên PDF, ví dụ 90000820, 90000927.
+- "In words" quá dài trước đây bị cắt cuối câu trên PDF (vd 90000820, 90000927): đã cho ô này tự xuống dòng (02/01/2027, cùng template).

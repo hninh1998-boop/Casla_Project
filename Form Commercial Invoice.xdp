@@ -1223,7 +1223,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                            </draw>
                            <field name="Cell2" y="6.17mm" x="34.425mm" w="62mm" minH="9mm">
                               <ui>
-                                 <textEdit>
+                                 <textEdit multiLine="1">
                                     <border presence="hidden"/>
                                     <margin/>
                                  </textEdit>
