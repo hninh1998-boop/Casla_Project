@@ -73,14 +73,17 @@ CLASS zcl_ce_ci_f01 DEFINITION
       RETURNING
         VALUE(rt_keys)     TYPE tt_invoice_key.
 
-    "DISCOUNT (ZC03) / CLAIM-CREDIT (ZC01, ZC02) / Price Adjustment Credit (ZC05, ZC06 - FS v9) của 1 Pro-forma invoice
+    "DISCOUNT (ZC03) / CLAIM-CREDIT (ZC01, ZC02, ZC04) / Price Adjustment Credit (ZC05, ZC06 - FS v9)
+    "/ OCEAN FREIGHT (ZC07) / INSURANCE (ZC08) của 1 Pro-forma invoice
     CLASS-METHODS get_adjustments
       IMPORTING
         iv_proformainvoice TYPE vbeln
       EXPORTING
         ev_discount        TYPE zce_ci-Amount
         ev_claim           TYPE zce_ci-Amount
-        ev_price_adj       TYPE zce_ci-Amount.
+        ev_price_adj       TYPE zce_ci-Amount
+        ev_freight         TYPE zce_ci-Amount
+        ev_insurance       TYPE zce_ci-Amount.
 
     "FS v9: tên công ty in ở đầu form và chỗ ký (CI + PL)
     CONSTANTS gc_company_name TYPE string VALUE `CASABLANCA VIET NAM ONE MEMBER CO., LTD`.
@@ -1465,7 +1468,7 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
 
 
   METHOD get_adjustments.
-    CLEAR: ev_discount, ev_claim.
+    CLEAR: ev_discount, ev_claim, ev_price_adj, ev_freight, ev_insurance.
 
     "DISCOUNT (as for free sample) - ZC03
     SELECT SUM( ConditionAmount )
@@ -1475,11 +1478,11 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
       INTO @DATA(lv_discount).
     ev_discount = lv_discount.
 
-    "CLAIM/CREDIT - ZC01, ZC02
+    "CLAIM/CREDIT - ZC01, ZC02, ZC04 (BA 30/12/2026 thêm ZC04)
     SELECT SUM( ConditionAmount )
       FROM I_BillingDocumentItemPrcgElmnt
       WHERE BillingDocument = @iv_proformainvoice
-        AND ConditionType   IN ( 'ZC01', 'ZC02' )
+        AND ConditionType   IN ( 'ZC01', 'ZC02', 'ZC04' )
       INTO @DATA(lv_claim).
     ev_claim = lv_claim.
 
@@ -1490,6 +1493,22 @@ CLASS ZCL_CE_CI_F01 IMPLEMENTATION.
         AND ConditionType   IN ( 'ZC05', 'ZC06' )
       INTO @DATA(lv_price_adj).
     ev_price_adj = lv_price_adj.
+
+    "BA 30/12/2026: OCEAN FREIGHT - ZC07
+    SELECT SUM( ConditionAmount )
+      FROM I_BillingDocumentItemPrcgElmnt
+      WHERE BillingDocument = @iv_proformainvoice
+        AND ConditionType   = 'ZC07'
+      INTO @DATA(lv_freight).
+    ev_freight = lv_freight.
+
+    "BA 30/12/2026: INSURANCE - ZC08
+    SELECT SUM( ConditionAmount )
+      FROM I_BillingDocumentItemPrcgElmnt
+      WHERE BillingDocument = @iv_proformainvoice
+        AND ConditionType   = 'ZC08'
+      INTO @DATA(lv_insurance).
+    ev_insurance = lv_insurance.
   ENDMETHOD.
 
 

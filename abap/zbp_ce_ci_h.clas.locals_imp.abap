@@ -286,13 +286,16 @@ CLASS lhc_header IMPLEMENTATION.
                 && |</Cell6>|
             && |</Row2>|.
       ENDLOOP.
-      "DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit (FS v9) của invoice
-      "→ TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT + Price Adjustment Credit
+      "DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit (FS v9) / OCEAN FREIGHT / INSURANCE của invoice
+      "→ TOTAL = SUB TOTAL + tất cả các dòng trên
       zcl_ce_ci_f01=>get_adjustments( EXPORTING iv_proformainvoice = ls_data_grp-ProFormaInvoice
                                       IMPORTING ev_discount        = DATA(lv_discount)
                                                 ev_claim           = DATA(lv_claim)
-                                                ev_price_adj       = DATA(lv_price_adj) ).
-      DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj ).
+                                                ev_price_adj       = DATA(lv_price_adj)
+                                                ev_freight         = DATA(lv_freight)
+                                                ev_insurance       = DATA(lv_insurance) ).
+      DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj
+                                                 + lv_freight + lv_insurance ).
 
       "In words theo TOTAL - phải lấy trước khi format
       DATA(lv_inwords) = zcl_ce_ci_f01=>amount_to_words(
@@ -302,6 +305,8 @@ CLASS lhc_header IMPLEMENTATION.
       DATA(lv_discount_string)  = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_discount ).
       DATA(lv_claim_string)     = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_claim ).
       DATA(lv_price_adj_string) = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_price_adj ).
+      DATA(lv_freight_string)   = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_freight ).
+      DATA(lv_insurance_string) = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_insurance ).
       DATA(lv_grand_string)     = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_grand_total ).
       lv_total_quantity = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_total_quantity ).
       lv_total_amount   = zcl_utility_ninhnh=>format_number_trim( iv_value = lv_total_amount ).
@@ -419,7 +424,7 @@ CLASS lhc_header IMPLEMENTATION.
                                     && |{ lv_currency } { lv_total_amount }|
                                 && |</Cell5>|
                             && |</Row3>|
-                            "FS v9: DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit = 0 → không gửi dòng,
+                            "DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit / OCEAN FREIGHT / INSURANCE = 0 → không gửi dòng,
                             "form ẩn dòng (subform occur min = 0)
                             "DISCOUNT (as for free sample)
                             "Tên RowDisc / RowClaim (không dùng Row4/Row5): khi không gửi dòng, XFA scope matching
@@ -444,6 +449,20 @@ CLASS lhc_header IMPLEMENTATION.
                                                   && |{ lv_currency } { lv_price_adj_string }|
                                               && |</Cell5>|
                                               && |</RowAdj>| )
+                            "OCEAN FREIGHT (ZC07)
+                            && COND string( WHEN lv_freight IS NOT INITIAL
+                                            THEN |<RowFreight>|
+                                              && |<Cell5>|
+                                                  && |{ lv_currency } { lv_freight_string }|
+                                              && |</Cell5>|
+                                              && |</RowFreight>| )
+                            "INSURANCE (ZC08)
+                            && COND string( WHEN lv_insurance IS NOT INITIAL
+                                            THEN |<RowInsurance>|
+                                              && |<Cell5>|
+                                                  && |{ lv_currency } { lv_insurance_string }|
+                                              && |</Cell5>|
+                                              && |</RowInsurance>| )
                             "TOTAL
                             && |<Row6>|
                                 && |<Cell3>|

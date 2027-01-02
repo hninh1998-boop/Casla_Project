@@ -310,13 +310,16 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
       lv_total_amount += ls_item-Amount.
     ENDLOOP.
 
-    " ── SUB TOTAL / DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit / TOTAL ─
-    " TOTAL = SUB TOTAL + DISCOUNT + CLAIM/CREDIT + Price Adjustment Credit
+    " ── SUB TOTAL / DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit / OCEAN FREIGHT / INSURANCE / TOTAL ─
+    " TOTAL = SUB TOTAL + tất cả các dòng điều chỉnh
     zcl_ce_ci_f01=>get_adjustments( EXPORTING iv_proformainvoice = ls_head-ProFormaInvoice
                                     IMPORTING ev_discount        = DATA(lv_discount)
                                               ev_claim           = DATA(lv_claim)
-                                              ev_price_adj       = DATA(lv_price_adj) ).
-    DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj ).
+                                              ev_price_adj       = DATA(lv_price_adj)
+                                              ev_freight         = DATA(lv_freight)
+                                              ev_insurance       = DATA(lv_insurance) ).
+    DATA(lv_grand_total) = CONV zce_ci-Amount( lv_total_amount + lv_discount + lv_claim + lv_price_adj
+                                               + lv_freight + lv_insurance ).
 
     TYPES: BEGIN OF ty_total,
              label  TYPE string,
@@ -325,7 +328,7 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
            END OF ty_total.
     DATA lt_total TYPE STANDARD TABLE OF ty_total WITH EMPTY KEY.
     lt_total = VALUE #( ( label = `SUB TOTAL`                     qty = abap_true amount = lv_total_amount ) ).
-    " FS v9: DISCOUNT / CLAIM-CREDIT / Price Adjustment Credit = 0 → không hiển thị dòng
+    " Dòng điều chỉnh = 0 → không hiển thị dòng
     IF lv_discount IS NOT INITIAL.
       APPEND VALUE #( label = `DISCOUNT (as for free sample)` amount = lv_discount ) TO lt_total.
     ENDIF.
@@ -334,6 +337,12 @@ CLASS ZCL_CE_CI_XLSX IMPLEMENTATION.
     ENDIF.
     IF lv_price_adj IS NOT INITIAL.
       APPEND VALUE #( label = `Price Adjustment Credit` amount = lv_price_adj ) TO lt_total.
+    ENDIF.
+    IF lv_freight IS NOT INITIAL.
+      APPEND VALUE #( label = `OCEAN FREIGHT` amount = lv_freight ) TO lt_total.
+    ENDIF.
+    IF lv_insurance IS NOT INITIAL.
+      APPEND VALUE #( label = `INSURANCE` amount = lv_insurance ) TO lt_total.
     ENDIF.
     APPEND VALUE #( label = `TOTAL` qty = abap_true amount = lv_grand_total ) TO lt_total.
 

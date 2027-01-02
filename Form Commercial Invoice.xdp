@@ -931,6 +931,162 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD4v8FGAAaHKKB+TURswAAAABJRU5ErkJggg==</image>
                            <?templateDesigner expand 1?>
                            <occur min="0" max="1"/>
                         </subform>
+<subform layout="row" name="RowFreight">
+                           <assist role="TR"/>
+                           <draw h="10mm" colSpan="2" name="Cell1">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                              <value>
+                                 <text xliff:rid="EB6967D1-9B94-495D-B159-AF2F0684471A">OCEAN FREIGHT</text>
+                              </value>
+                           </draw>
+                           <draw h="10mm" name="Cell2">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell3">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <draw h="10mm" w="1in" name="Cell4">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell5">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <?templateDesigner expand 1?>
+                           <occur min="0" max="1"/>
+                        </subform>
+<subform layout="row" name="RowInsurance">
+                           <assist role="TR"/>
+                           <draw h="10mm" colSpan="2" name="Cell1">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                              <value>
+                                 <text xliff:rid="34741FFD-2113-4FA5-BF6F-710B324802A2">INSURANCE</text>
+                              </value>
+                           </draw>
+                           <draw h="10mm" name="Cell2">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell3">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="center"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <draw h="10mm" w="1in" name="Cell4">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </draw>
+                           <field h="10mm" name="Cell5">
+                              <ui>
+                                 <textEdit>
+                                    <margin/>
+                                 </textEdit>
+                              </ui>
+                              <font typeface="Times New Roman" size="9pt"/>
+                              <margin topInset="0.5mm" bottomInset="0.5mm" leftInset="0.5mm" rightInset="0.5mm"/>
+                              <para vAlign="middle" hAlign="right"/>
+                              <border>
+                                 <edge/>
+                                 <corner thickness="0.1778mm"/>
+                              </border>
+                           </field>
+                           <?templateDesigner expand 1?>
+                           <occur min="0" max="1"/>
+                        </subform>
 <subform layout="row" name="Row6">
                            <assist role="TR"/>
                            <draw h="10mm" colSpan="2" name="Cell1">

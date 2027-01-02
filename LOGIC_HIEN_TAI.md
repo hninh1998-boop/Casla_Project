@@ -47,7 +47,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 
 ## 4. Form in
 - **CI** (`zci_pdf`): bảng 1 dòng / billing item TAN (PO, AZT, 223637, Qty, Unit price, Amount).
-  - Các dòng tổng: SUB TOTAL, DISCOUNT (ZC03), CLAIM/CREDIT (ZC01+ZC02), TOTAL = cộng cả 3. Dòng DISCOUNT và CLAIM luôn in, kể cả khi bằng 0.
+  - Các dòng tổng: SUB TOTAL, DISCOUNT (ZC03), CLAIM/CREDIT (ZC01+ZC02+ZC04), Price Adjustment Credit (ZC05+ZC06), OCEAN FREIGHT (ZC07), INSURANCE (ZC08), TOTAL = cộng tất cả. Dòng điều chỉnh bằng 0 thì ẩn (xem mục 9).
   - In word theo TOTAL (USD).
   - Remarks 1–11; mục 12 chỉ in khi user có chọn.
 - **PL** (`zpl_pdf`): 1 dòng / batch, Package # chạy từ 1.
@@ -61,7 +61,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 2. (Hết từ 25/12/2026 - ETD theo yêu cầu mới lấy Z062 của OD.)
 3. PO, Container và các long text OD khác chỉ lấy theo dòng đầu (1 PO / 1 delivery cho mỗi Pro-forma).
 4. To nối Name2–4 không có dấu cách. Địa chỉ chưa xử lý dấu phẩy cuối như FS.
-5. DISCOUNT / CLAIM bằng 0 vẫn in ra.
+5. ~~DISCOUNT / CLAIM bằng 0 vẫn in ra.~~ Đã sửa từ FS v9.
 6. Template là dữ liệu từng client (080 không có) → mỗi hệ thống phải upload lại qua app Template PDF.
 
 ## 6. Thay đổi theo FS v9 (16/12/2026, TR AK3K909475)
@@ -102,7 +102,7 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 **Đã test trên client 100**
 - 79 Pro-forma × (Excel CI, PDF CI, PDF PL) và 52 × Excel PL, đổi lần lượt các ngân hàng: không lỗi; SWIFT đúng từng ngân hàng; TOTAL = SUB TOTAL + các dòng đang hiện; không in dòng bằng 0.
 - Thử qua app: CI chọn Vietcombank, PL chọn MB bank (đơn 90000955).
-- Chưa test được Price Adjustment: client 100 chưa có dữ liệu ZC05/ZC06.
+- Price Adjustment: đã test trên client 100 từ 22/12/2026.
 
 **Còn mở**
 
@@ -129,3 +129,17 @@ Git và DEV: từ 16/12/2026 thư mục `abap/` của nhánh `zci_ov4` và nhán
 - Số trên popup Header Change bên ECUS lần đầu chỉ là số đề xuất; chưa bấm Save thì chưa có trong bảng nên CI trống.
 - In đủ cả đuôi sau dấu chấm (vd `CQ-AT/0001-2026.12`) như ảnh BA gửi. Form CI (KH) đá bên ECUS cắt đuôi, khi đó các Pro-forma cùng Booking trùng một số.
 - Text OD (Z038, Z062, Z067, Z006, Z060): đọc bản tiếng Anh trước, không có mới đọc theo ngôn ngữ đăng nhập. Trước đó đăng nhập tiếng Việt thì các mục này trống.
+
+## 9. OCEAN FREIGHT, INSURANCE, CLAIM thêm ZC04 (BA gửi 30/12/2026, TR AK3K909772)
+| Dòng | Condition type |
+|---|---|
+| DISCOUNT (as for free sample) | ZC03 |
+| CLAIM/CREDIT | ZC01, ZC02, **ZC04 (mới)** |
+| Price Adjustment Credit | ZC05, ZC06 |
+| **OCEAN FREIGHT (mới)** | ZC07 |
+| **INSURANCE (mới)** | ZC08 |
+
+- Mỗi dòng = tổng `I_BillingDocumentItemPrcgElmnt-ConditionAmount` của Pro-forma, giữ nguyên dấu. Bằng 0 hoặc không có thì ẩn dòng. TOTAL và In words cộng đủ các dòng.
+- Code: `ZCL_CE_CI_F01=>get_adjustments` (+ `ev_freight`, `ev_insurance`), `ZBP_CE_CI_H` (`RowFreight`, `RowInsurance`), `ZCL_CE_CI_XLSX`.
+- Template `zci_pdf` thêm 2 dòng `RowFreight`, `RowInsurance` (occur min=0). **Phải upload lại `Form Commercial Invoice.xdp` trên QAS / PRD** cùng lúc import TR, nếu không TOTAL đã cộng mà PDF không hiện 2 dòng này.
+- Còn mở (có từ trước): "In words" quá dài bị cắt cuối câu trên PDF, ví dụ 90000820, 90000927.
